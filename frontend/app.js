@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.7';
+const APP_VERSION = '0.2.8';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -32,7 +32,7 @@ function render() {
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
   const readOnly=state.loading||remoteRevision===null;
   if(state.loading&&!snapshotInfo){app.innerHTML='<div class="banner ok" role="status">Aktuelle Spielstände werden geladen …</div><div class="spinner"></div>';return;}
-  html += `<div class="banner ${readOnly?"warn":"ok"}" role="status">${state.loading?"Aktualisiere … · letzter bestätigter Stand":readOnly?"Keine Verbindung · letzter bestätigter Stand":"Gemeinsamer Google-Speicher · Datenstand "+remoteRevision}${readOnly&&snapshotInfo?" · "+new Date(snapshotInfo.at).toLocaleString("de-DE"):""} ${state.loading?"":'<button class="btn small ghost" data-reload>Aktualisieren</button>'}</div>`;
+  html += `<div class="banner storage-status ${readOnly?"warn":"ok"}" role="status">${state.loading?"Aktualisiere … · letzter bestätigter Stand":readOnly?"Keine Verbindung · letzter bestätigter Stand":'<span class="storage-full">Gemeinsamer Google-Speicher · Datenstand </span><span class="storage-short">✓ Synchronisiert · </span>'+remoteRevision}${readOnly&&snapshotInfo?" · "+new Date(snapshotInfo.at).toLocaleString("de-DE"):""} ${state.loading?"":'<button class="btn small ghost" data-reload>Aktualisieren</button>'}</div>`;
   if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
   html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings })[state.view]();
@@ -50,14 +50,14 @@ function viewStandings() {
   const st = standings(state.season).filter(s => s.games > 0 || CONFIG.PLAYERS.includes(s.name));
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Für ${esc(state.season)} gibt es noch keine Spieltage.<br><br><button class="btn" data-open-entry="true">Ersten Spieltag eintragen</button></div>`;
-  let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table>
-    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th>Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</th><th>Bonus</th><th>Malus</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Sonder&shy;wertung</th>' : ''}</tr></thead><tbody>`;
+  let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table class="standings-table">
+    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span class="desktop-label">Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</span><span class="mobile-label">Runden<br>(${CONFIG.BEST_N})</span></th><th class="desktop-extra">Bonus</th><th class="desktop-extra">Malus</th><th class="mobile-extra">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Sonder&shy;wertung</th>' : ''}</tr></thead><tbody>`;
   st.forEach((s, i) => {
     const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
     h += `<tr class="${i === 0 && s.games ? 'lead' : ''}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
       <td class="l"><b>${esc(s.name)}</b></td><td class="total">${fmt(s.total)}</td><td>${s.games}</td><td>${s.wins}</td>
-      <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} gestrichen</span>` : ''}</td>
-      <td class="pos">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg">${s.malus ? signed(s.malus) : '–'}</td>
+      <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} <span class="desktop-label">gestrichen</span><span class="mobile-label">str.</span></span>` : ''}</td>
+      <td class="pos desktop-extra">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg desktop-extra">${s.malus ? signed(s.malus) : '–'}</td><td class="mobile-extra"><span class="pos">${s.bonus ? signed(s.bonus) : '–'}</span><span class="neg">${s.malus ? signed(s.malus) : '–'}</span></td>
       ${CONFIG.SPECIALS_ALWAYS_COUNT ? `<td>${fmt(s.always - s.bonus - s.malus)}</td>` : ''}</tr>`;
   });
   h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Sonderwertungen'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p></div>`;
