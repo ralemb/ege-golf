@@ -123,3 +123,19 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .birdie-event-text{font-size:14px}
 .birdie-events{padding:0 0 8px 8px}
 @media(max-width:600px){.birdie-summary{font-size:13px}.birdie-summary th{font-size:11px;text-transform:none}.birdie-summary td.total{font-size:17px}.birdie-summary th,.birdie-summary td{padding:9px 3px}}
+
+/* Compact mobile match-day cards, with complete scoring details. */
+.day-mobile{display:none}
+@media(max-width:600px){
+ .day-desktop{display:none}
+ .day-mobile{display:block;margin-top:12px;border-top:1px solid var(--line)}
+ .day-player{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+ .day-player-info{min-width:0;overflow-wrap:anywhere;font-size:15px}
+ .day-strokes,.day-breakdown{font-size:11px;color:var(--muted);margin-top:3px;white-space:normal}
+ .day-player-info .cell-sub{margin-top:3px}
+ .day-total{text-align:center;color:var(--green);min-width:40px}
+ .day-total strong{display:block;font-size:23px;line-height:1.1}
+ .day-total span{font-size:10px;color:var(--muted)}
+ .day-special{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
+ .day-special b{text-align:right}
+}
