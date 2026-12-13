@@ -26,6 +26,15 @@ jobs:
           mkdir -p site/frontend
           cp index.html site/
           cp frontend/*.js frontend/*.css frontend/index.html site/frontend/
+          python - <<'PY'
+          import hashlib,pathlib,re
+          p=pathlib.Path('site')
+          h=p/'index.html'
+          def version(m):
+              name=m.group(1)
+              return name+'?v='+hashlib.sha256((p/name).read_bytes()).hexdigest()[:16]
+          h.write_text(re.sub(r'(frontend/[\w.-]+\.(?:js|css))(?:\?v=[\w.-]+)?',version,h.read_text()))
+          PY
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
