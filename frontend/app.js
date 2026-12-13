@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.6';
+const APP_VERSION = '0.2.7';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -35,7 +35,7 @@ function render() {
   html += `<div class="banner ${readOnly?"warn":"ok"}" role="status">${state.loading?"Aktualisiere … · letzter bestätigter Stand":readOnly?"Keine Verbindung · letzter bestätigter Stand":"Gemeinsamer Google-Speicher · Datenstand "+remoteRevision}${readOnly&&snapshotInfo?" · "+new Date(snapshotInfo.at).toLocaleString("de-DE"):""} ${state.loading?"":'<button class="btn small ghost" data-reload>Aktualisieren</button>'}</div>`;
   if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
-  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
+  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings })[state.view]();
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
   if (state.view === 'settings') bindSettings();
@@ -250,6 +250,10 @@ function bindEntry() {
 /* ===================================================================
    Ansicht: Statistik
    =================================================================== */
+function viewHighlights(){
+  const rows=highlights(state.season), keys=['birdie','eagle','ass'];
+  return '<div class="card"><h2>Highlights '+esc(state.season)+'</h2><p class="muted">Nur Birdies, Eagles und Hole-in-Ones. Alle Leistungen zählen, auch an gestrichenen Spieltagen.</p><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Gesamt</th><th>Birdies</th><th>Eagles</th><th>Hole-in-One</th></tr></thead><tbody>'+rows.map(r=>'<tr><td class="l"><b>'+esc(r.name)+'</b></td><td class="total">'+fmt(r.total)+'</td>'+keys.map(k=>'<td><b>'+fmt(r.points[k])+'</b><span class="cell-sub">'+r.counts[k]+'×</span>'+r.events[k].map(e=>'<span class="cell-sub" style="white-space:normal;min-width:80px;margin-top:6px">'+e.count+'× · '+esc(fmtDate(e.date))+'<br>'+esc(e.course||'Platz nicht angegeben')+'</span>').join('')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="legend">Große Zahl = Punkte. Darunter Anzahl, Datum und Golfplatz je Spieltag.</p></div>';
+}
 function viewStats() {
   const st = standings(state.season).filter(s => s.games > 0);
   if (!st.length) return `<div class="card empty">Noch keine Daten für ${esc(state.season)}.</div>`;
