@@ -1,0 +1,18 @@
+# EGE Golf – Backlog
+
+## P0 – Technische Basis (zuerst)
+- [ ] Automatisierte Backend-Bereitstellung aus GitHub, ohne dauerhaft laufenden Rechner; autorisierte Bereitstellung auf bestehende Web-App, Geheimnisse niemals im Repository.
+- [ ] Automatisierte Tests und kontrollierte Releases, Rollback dokumentieren.
+- [ ] Versionsanzeige, konsistente Cache-Versionen, Diagnose und sichere Behandlung unklarer Speichervorgänge.
+- [ ] Ladezustand ohne falsche Offline-Warnung, optional zuletzt bestätigte Daten anzeigen (als veraltet markieren, keine Offline-Schreibvorgänge).
+- [ ] Geräteübergreifende Tests auf iPhone und Desktop.
+- [ ] Admin-Oberfläche für Spieler, Regeln und Backups; Regelversionen und historische Wertung fachlich klären.
+
+## P1 – Golf-Funktionen (Ideen, noch nicht spezifiziert)
+- Golfplätze und Heimatplatz hinterlegen.
+- 9- und 18-Loch-Runden unterscheiden, insbesondere am Heimatplatz.
+- Spielvorgaben automatisch und platz-/rundenabhängig berechnen; genaue Regeln, Abschläge, Course Rating, Slope, Par und Handicap-Eingaben vor Umsetzung klären.
+- Punktewertungen und Regeln erweitern; zusätzliche kleine Tabelle und Statistiken nach konkretem Wunsch.
+- Mobile Bedienung und Design gezielt verbessern, bestehendes Look & Feel als Ausgangspunkt.
+
+Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, administrative Änderungen serverseitig geschützt. Keine Verbindung zum ursprünglichen Projekt.
