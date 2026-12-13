@@ -73,3 +73,15 @@ function standings(season) {
   return Object.values(res).sort((a, b) => b.total - a.total || b.wins - a.wins || a.name.localeCompare(b.name));
 }
 
+
+function highlights(season) {
+  const keys=['birdie','eagle','ass'];
+  const extras=keys.map(k=>CONFIG.EXTRAS.find(x=>x.key===k));
+  const rows=new Map(CONFIG.PLAYERS.map(name=>[name,{name,total:0,events:Object.fromEntries(keys.map(k=>[k,[]])),points:Object.fromEntries(keys.map(k=>[k,0])),counts:Object.fromEntries(keys.map(k=>[k,0]))}]));
+  for(const d of seasonDays(season).reverse()) for(const p of d.players){
+    if(!rows.has(p.name))rows.set(p.name,{name:p.name,total:0,events:Object.fromEntries(keys.map(k=>[k,[]])),points:Object.fromEntries(keys.map(k=>[k,0])),counts:Object.fromEntries(keys.map(k=>[k,0]))});
+    const row=rows.get(p.name);
+    for(const x of extras){const count=num(p[x.key]);if(count<=0)continue;const points=count*x.pts;row.events[x.key].push({date:d.date,course:d.course||'',count,points});row.counts[x.key]+=count;row.points[x.key]+=points;row.total+=points;}
+  }
+  return [...rows.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+}
