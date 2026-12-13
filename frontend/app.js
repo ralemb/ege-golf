@@ -1,11 +1,11 @@
-const APP_VERSION = '0.2.5';
+const APP_VERSION = '0.2.6';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
   if (state.mutating) return;
   state.view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-  if (v === 'entry' && !state.form) state.form = blankForm();
+  if (v === 'entry' && !state.form && remoteRevision!==null && !state.loading) state.form = blankForm();
   render();
   window.scrollTo(0, 0);
 }
@@ -23,8 +23,8 @@ async function load() {
 }
 
 function render() {
-  $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : '';
-  const ss = seasons();
+  $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : state.season==='2026'?'(Test)':'';
+  const ss = [...new Set([...seasons(),'2026','2027'])];
   if (!ss.includes(state.season)) ss.push(state.season);
   $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('');
   const app = $('#app');
@@ -110,12 +110,14 @@ function extrasText(r) {
 }
 function bindDays() {
   document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    if(state.mutating||state.fetching||remoteRevision===null)return;
     const d = state.days.find(x => x.id === b.dataset.edit);
     state.form = JSON.parse(JSON.stringify(d)); state.form._edit = true;
     setView('entry');
   });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const d = state.days.find(x => x.id === b.dataset.del);
+    if(state.mutating||state.fetching||remoteRevision===null)return;
     if (!confirm(`Spieltag vom ${fmtDate(d.date)} wirklich löschen?`)) return;
     if(state.mutating || state.fetching) return;
     state.mutating=true; b.disabled=true;
@@ -128,7 +130,7 @@ function bindDays() {
    Ansicht: Spieltag eintragen
    =================================================================== */
 function blankForm() {
-  return { id: newId(), date: today(), course: '', mode: 'brutto', players: [],
+  return { id: newId(), date: state.season===today().slice(0,4)?today():state.season+'-01-01', course: '', mode: 'brutto', players: [],
     specials: Array.from({ length: CONFIG.SPECIAL_COUNT }, (_, i) => ({ name: i === 0 ? 'Nearest to the Pin' : 'Longest Drive', winner: '' })) };
 }
 function blankPlayer(name) {
@@ -227,7 +229,7 @@ function bindEntry() {
     day.createdAt = day.createdAt || new Date().toISOString();
     if(state.mutating || state.fetching) return;
     state.mutating=true;
-    save.disabled = true; save.textContent = 'Speichere …';
+    document.querySelectorAll('#app input,#app select,#app button').forEach(el=>el.disabled=true); save.textContent = 'Speichere …';
     try {
       await store.save(day);
       state.mutating=false;
@@ -237,7 +239,8 @@ function bindEntry() {
       await load();
     } catch (e) {
       state.mutating=false;
-      save.disabled = remoteRevision===null; save.textContent = remoteRevision===null ? 'Daten neu laden' : 'Erneut versuchen';
+      if(remoteRevision===null){state.error='Speichern nicht bestätigt: '+e.message+'. Bitte aktualisieren und Spieltag prüfen.';render();return;}
+      document.querySelectorAll('#app input,#app select,#app button').forEach(el=>el.disabled=false); save.textContent = 'Erneut versuchen';
       msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern nicht bestätigt: ${esc(e.message)}. Bitte aktualisieren und den Spieltag prüfen, bevor du erneut speicherst.</div>`;
     }
   };
