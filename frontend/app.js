@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.13';
+const APP_VERSION = '0.2.14';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -51,7 +51,7 @@ function viewStandings() {
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Für ${esc(state.season)} gibt es noch keine Spieltage.<br><br><button class="btn" data-open-entry="true">Ersten Spieltag eintragen</button></div>`;
   let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table class="standings-table">
-    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span class="desktop-label">Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</span><span class="mobile-label">Runden<br>(${CONFIG.BEST_N})</span></th><th class="desktop-extra">Bonus</th><th class="desktop-extra">Malus</th><th class="mobile-extra">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Sonder&shy;wertung</th>' : ''}</tr></thead><tbody>`;
+    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span class="desktop-label">Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</span><span class="mobile-label">Runden<br>(${CONFIG.BEST_N})</span></th><th class="desktop-extra">Birdie-Bälle</th><th class="desktop-extra">Malus</th><th class="mobile-extra">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Nearest/Longest</th>' : ''}</tr></thead><tbody>`;
   st.forEach((s, i) => {
     const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
     h += `<tr class="${[i === 0 && s.games ? 'lead' : '', i === 2 ? 'dinner-cut' : ''].filter(Boolean).join(' ')}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
@@ -60,7 +60,7 @@ function viewStandings() {
       <td class="pos desktop-extra">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg desktop-extra">${s.malus ? signed(s.malus) : '–'}</td><td class="mobile-extra"><span class="pos">${s.bonus ? signed(s.bonus) : '–'}</span><span class="neg">${s.malus ? signed(s.malus) : '–'}</span></td>
       ${CONFIG.SPECIALS_ALWAYS_COUNT ? `<td>${fmt(s.always - s.bonus - s.malus)}</td>` : ''}</tr>`;
   });
-  h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Sonderwertungen'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p><div class="dinner-note"><strong>Jahreswertung &amp; Weihnachtsfeier</strong><p>Der Erstplatzierte gewinnt die Jahreswertung. Die Dritt- und Viertplatzierten laden die beiden Erstplatzierten im Rahmen der gemeinsamen Weihnachtsfeier zum Essen ein.</p><p>Bei Punktgleichheit entscheidet ein Stechen gemäß den EGE-Statuten über die endgültige Platzierung.</p></div></div>`;
+  h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Nearest/Longest'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Birdie-Bälle und Malus zählen immer.</p><div class="dinner-note"><strong>Jahreswertung &amp; Weihnachtsfeier</strong><p>Der Erstplatzierte gewinnt die Jahreswertung. Die Dritt- und Viertplatzierten laden die beiden Erstplatzierten im Rahmen der gemeinsamen Weihnachtsfeier zum Essen ein.</p><p>Bei Punktgleichheit entscheidet ein Stechen gemäß den EGE-Statuten über die endgültige Platzierung.</p></div></div>`;
 
   // Matrix: Punkte je Spieltag
   const players = st.filter(s => s.games > 0);
@@ -77,7 +77,7 @@ function viewStandings() {
     });
     h += `</tr>`;
   });
-  h += `</tbody></table></div><p class="legend">Große Zahl = Spieltagspunkte (<span class="struck">durchgestrichen</span> = Streichergebnis). Kleine Zahl = Bonus/Malus, zählt immer.</p></div>`;
+  h += `</tbody></table></div><p class="legend">Große Zahl = Spieltagspunkte (<span class="struck">durchgestrichen</span> = Streichergebnis). Kleine Zahl = Birdie-Bälle/Malus, zählt immer.</p></div>`;
   return h;
 }
 
@@ -88,23 +88,23 @@ function viewDays() {
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
-    const rows = computeDay(d).sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
+    const rows = computeDay(d).sort((a, b) => b.total - a.total || a.place - b.place || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
     return `<div class="card">
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         <div class="actions"><button class="btn small ghost" data-edit="${esc(d.id)}">Bearbeiten</button><button class="btn small danger" data-del="${esc(d.id)}">Löschen</button></div></div>
-      <div class="scroll day-desktop" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platz&shy;pkt.</th>${d.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
+      <div class="scroll day-desktop" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platzierung</th>${d.players.length >= 3 ? '<th>Nearest/Longest</th>' : ''}<th>Birdie-Bälle</th><th>Malus</th></tr></thead><tbody>
+      ${rows.map((r,i) => `<tr><td><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
         <td>${esc(r.brutto)}</td>${d.mode === 'netto' ? `<td>${fmt(num(r.vorgabe))}</td><td>${fmt(r.net)}</td>` : ''}
         <td>${fmt(r.placePts)}${r.tied ? '<span class="cell-sub">geteilt</span>' : ''}</td>${d.players.length >= 3 ? `<td>${r.specialPts ? fmt(r.specialPts) : '–'}</td>` : ''}
         <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="day-mobile">
-        ${rows.map(r=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">Brutto ${esc(r.brutto)}${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${extrasText(r)}<div class="day-breakdown">Platz ${fmt(r.placePts)}${r.tied?' (geteilt)':''}${d.players.length>=3?' · Sonder '+fmt(r.specialPts):''}${r.bonus?' · Bonus '+signed(r.bonus):''}${r.malus?' · Malus '+signed(r.malus):''}</div></div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span></div></div>`).join('')}
-        ${sp.map(x=>`<div class="day-special"><span>${esc(x.name||'Sonderwertung')}</span><b>${esc(x.winner||'keiner')}</b></div>`).join('')}
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>Brutto ${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${extrasText(r)}<div class="day-breakdown">Platzierung ${fmt(r.placePts)}${r.tied?' (geteilt)':''}${d.players.length>=3?' · Nearest/Longest '+fmt(r.specialPts):''}${r.bonus?' · Birdie-Bälle '+signed(r.bonus):''}${r.malus?' · Malus '+signed(r.malus):''}</div></div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span></div></div>`).join('')}
+        ${sp.map(x=>`<div class="day-special"><span>${esc(x.name||'Nearest/Longest')}</span><b>${esc(x.winner||'keiner')}</b></div>`).join('')}
       </div>
-      ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Sonderwertung')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
+      ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Nearest/Longest')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
     </div>`;
   }).join('');
 }
@@ -159,7 +159,7 @@ function viewEntry() {
   <div class="card"><h2>Wer hat heute gespielt?</h2>
     <div class="chips">${names.map(nm => `<button class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
     <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 5 ? 'Maximal 5 Spieler.' :
-      `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Sonderwertungen je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Sonderwertungen'}`}</p>
+      `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Nearest/Longest je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Nearest/Longest'}`}</p>
   </div>`;
 
   if (n >= 2 && n <= 5) {
@@ -176,8 +176,8 @@ function viewEntry() {
     });
     h += `</div>`;
     if (n >= 3) {
-      h += `<div class="card"><h2>Sonderwertungen</h2>${f.specials.map((s, i) => `<div class="row" style="margin-bottom:10px">
-        <label class="f">Sonderwertung ${i + 1}<input data-sp="${i}" data-spk="name" value="${esc(s.name)}"></label>
+      h += `<div class="card"><h2>Nearest/Longest</h2>${f.specials.map((s, i) => `<div class="row" style="margin-bottom:10px">
+        <label class="f">Nearest/Longest ${i + 1}<input data-sp="${i}" data-spk="name" value="${esc(s.name)}"></label>
         <label class="f">Gewinner<select data-sp="${i}" data-spk="winner"><option value="">– keiner –</option>${sel.map(nm => `<option ${s.winner === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label></div>`).join('')}</div>`;
     }
     h += `<div class="card"><h2>Vorschau</h2><div id="preview"></div>
@@ -191,7 +191,7 @@ function previewHtml() {
   const f = state.form;
   if (f.players.some(p => String(p.brutto).trim() === '')) return `<p class="muted">Bitte für alle Spieler die Brutto-Schläge eintragen.</p>`;
   const rows = computeDay(f).sort((a, b) => a.place - b.place);
-  return `<div class="scroll"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>${f.mode === 'netto' ? 'Netto' : 'Brutto'}</th><th>Platz</th>${f.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus/Malus</th></tr></thead><tbody>
+  return `<div class="scroll"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>${f.mode === 'netto' ? 'Netto' : 'Brutto'}</th><th>Platzierung</th>${f.players.length >= 3 ? '<th>Nearest/Longest</th>' : ''}<th>Birdie-Bälle/Malus</th></tr></thead><tbody>
     ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b></td><td class="total">${fmt(r.total)}</td><td>${fmt(r.net)}</td><td>${fmt(r.placePts)}</td>${f.players.length >= 3 ? `<td>${fmt(r.specialPts)}</td>` : ''}<td class="${r.bonus + r.malus >= 0 ? 'pos' : 'neg'}">${signed(r.bonus + r.malus)}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
@@ -273,11 +273,11 @@ function viewStats() {
   const rows = [
     ['Spiele', s => s.games],
     ['Siege', s => s.wins],
-    ['Sonderwertungen gewonnen', s => s.specials],
+    ['Nearest/Longest gewonnen', s => s.specials],
     ['Ø Brutto-Schläge', s => avg(s.brutto)],
     ['Bestes Brutto', s => s.brutto.length ? Math.min(...s.brutto) : '–'],
     ...CONFIG.EXTRAS.map(x => [x.label, s => s.stats[x.key] || 0, x.pts > 0 ? 'pos' : 'neg']),
-    ['Bonuspunkte', s => signed(s.bonus), 'pos'],
+    ['Birdie-Bälle-Punkte', s => signed(s.bonus), 'pos'],
     ['Maluspunkte', s => signed(s.malus), 'neg'],
     ['Ø Punkte pro Spiel (alles)', s => fmt((s.list.reduce((t, x) => t + x.pts, 0) + s.always) / s.games)]
   ];
@@ -291,15 +291,15 @@ function viewStats() {
    =================================================================== */
 function viewSettings() {
   const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number);
-  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Sonderwertung</th></tr></thead><tbody>
+  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
     ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3,4].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="scroll" style="margin-top:12px"><table><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}</td><td class="${x.pts > 0 ? 'pos' : 'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
     <ul class="muted" style="padding-left:18px;margin:12px 0 0">
       <li>Weniger Schläge = besserer Platz. Bei Netto wird die Spielvorgabe vom Brutto abgezogen.</li>
       <li>Gleichstand: Die Spieler teilen sich die Punkte der belegten Plätze (z. B. zwei Erste im 4er: je (6+4)/2 = 5).</li>
-      <li>Es zählen die besten ${CONFIG.BEST_N} Spieltage${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' (Platzierung + Sonderwertungen)'}.</li>
-      <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
+      <li>Es zählen die besten ${CONFIG.BEST_N} Spieltage${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' (Platzierung + Nearest/Longest)'}.</li>
+      <li>Birdie-Bälle und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
     </ul></div>
 
   <div class="card"><h2>Gemeinsamer Speicher</h2>
