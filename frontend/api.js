@@ -26,10 +26,11 @@ function playerName(id) {
   if(!p)throw new Error('Spieler-ID nicht gefunden.');
   return p.name;
 }
-const store = {
-  async list() {
-    remoteRevision=null;
-    const data=await requestApi();
+const SNAPSHOT_KEY='ege-shared-readonly-v1';
+let snapshotInfo=null;
+let lastLoadMs=null;
+function decodeSnapshot(data) {
+    if(data?.ok!==true||!Number.isSafeInteger(data.revision)||!Array.isArray(data.players)||!Array.isArray(data.days))throw new Error('Datenformat ungültig.');
     // This first integration supports the existing v1 rules only.
     if(data.activeRuleVersion!=='v1'||data.days.some(d=>d.ruleVersion!=='v1'))throw new Error('Regelversion noch nicht unterstützt.');
     remotePlayers=data.players;
@@ -37,7 +38,27 @@ const store = {
     CONFIG.BEST_N=r.best_n; CONFIG.PLACE_POINTS=r.place_points; CONFIG.SPECIAL_POINTS=r.special_points; CONFIG.SPECIAL_COUNT=r.special_count; CONFIG.SPECIALS_ALWAYS_COUNT=r.specials_always_count; CONFIG.EXTRAS.forEach(x=>x.pts=r.extras[x.key]);
     CONFIG.PLAYERS=remotePlayers.filter(p=>p.active).map(p=>p.name);
     const days=data.days.map(d=>({...d,players:d.players.map(p=>({...p,name:playerName(p.playerId)})),specials:d.specials.map(s=>({...s,winner:s.winner?playerName(s.winner):''}))}));
+
+    return days;
+}
+function readCachedSnapshot(){
+    try {
+      const c=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||'null');
+      if(!c||!Number.isFinite(c.at)||Date.now()-c.at>86400000||c.at>Date.now())return null;
+      const days=decodeSnapshot(c.data);
+      snapshotInfo={revision:c.data.revision,at:c.at};
+      return days;
+    } catch {return null;}
+}
+const store = {
+  async list() {
+    remoteRevision=null;
+    const start=performance.now();
+    let data;try { data=await requestApi(); } finally {lastLoadMs=Math.round(performance.now()-start);}
+    const days=decodeSnapshot(data);
     remoteRevision=data.revision;
+    snapshotInfo={revision:data.revision,at:Date.now()};
+    try { localStorage.setItem(SNAPSHOT_KEY,JSON.stringify({data,at:snapshotInfo.at})); } catch {}
     return days;
   },
   async save(day) {
