@@ -151,3 +151,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .day-total .day-point-breakdown .day-extra-negative{color:#bd5147}
 
 .day-quiet-actions{display:flex;justify-content:flex-end;gap:12px;align-items:center;margin-top:3px}.day-quiet-actions button{background:transparent;border:0;padding:8px 4px;min-height:44px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}.day-quiet-actions .day-quiet-delete{color:#a46b65}.day-quiet-actions button:hover{text-decoration:underline}.day-quiet-actions button:disabled{opacity:.45;cursor:default}
+
+/* Visually separate successive match days. */
+.match-day-card{--day-pad:16px;margin-bottom:24px;border:1px solid #d5e0e9;overflow:hidden}
+.match-day-card .dayhead{margin:calc(-1 * var(--day-pad)) calc(-1 * var(--day-pad)) 12px;padding:13px var(--day-pad);background:var(--green-soft);border-bottom:1px solid #c6d9e8;border-left:4px solid var(--green)}
+.match-day-card .dayhead h3{color:var(--green);font-size:16px}
+.match-day-card .dayhead .muted{margin-top:3px;font-size:13px}
+@media(max-width:600px){.match-day-card{--day-pad:12px;margin-bottom:24px}.match-day-card .dayhead{padding-top:12px;padding-bottom:12px;margin-bottom:0}.match-day-card .day-mobile{margin-top:0;border-top:0}}
