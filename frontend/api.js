@@ -42,6 +42,7 @@ function decodeSnapshot(data) {
     return days;
 }
 function readCachedSnapshot(){
+    snapshotInfo=null;
     try {
       const c=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||'null');
       if(!c||!Number.isFinite(c.at)||Date.now()-c.at>86400000||c.at>Date.now())return null;
