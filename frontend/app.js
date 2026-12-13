@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.22';
+const APP_VERSION = '0.2.23';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -51,13 +51,13 @@ function viewStandings() {
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Für ${esc(state.season)} gibt es noch keine Spieltage.<br><br><button class="btn" data-open-entry="true">Ersten Spieltag eintragen</button></div>`;
   let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table class="standings-table">
-    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span class="desktop-label">Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</span><span class="mobile-label">Runden<br>(${CONFIG.BEST_N})</span></th><th class="desktop-extra">Bonus</th><th class="desktop-extra">Malus</th><th class="mobile-extra">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Nearest/Longest</th>' : ''}</tr></thead><tbody>`;
+    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span title="Spieltagspunkte der besten Runden">Runden<br>(${CONFIG.BEST_N})</span></th><th title="Bonus und Malus">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Nearest/Longest</th>' : ''}</tr></thead><tbody>`;
   st.forEach((s, i) => {
     const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
     h += `<tr class="${[i === 0 && s.games ? 'lead' : '', i === 2 ? 'dinner-cut' : ''].filter(Boolean).join(' ')}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
       <td class="l"><b>${esc(s.name)}</b></td><td class="total">${fmt(s.total)}</td><td>${s.games}</td><td>${s.wins}</td>
-      <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} <span class="desktop-label">gestrichen</span><span class="mobile-label">str.</span></span>` : ''}</td>
-      <td class="pos desktop-extra">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg desktop-extra">${s.malus ? signed(s.malus) : '–'}</td><td class="mobile-extra"><span class="pos">${s.bonus ? signed(s.bonus) : '–'}</span><span class="neg">${s.malus ? signed(s.malus) : '–'}</span></td>
+      <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} <abbr title="gestrichen">str.</abbr></span>` : ''}</td>
+      <td class="standings-extras"><span class="day-extra-positive">${s.bonus ? signed(s.bonus) : '–'}</span><span class="day-extra-negative">${s.malus ? signed(s.malus) : '–'}</span></td>
       ${CONFIG.SPECIALS_ALWAYS_COUNT ? `<td>${fmt(s.always - s.bonus - s.malus)}</td>` : ''}</tr>`;
   });
   h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Nearest/Longest'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p><div class="dinner-note"><strong>Jahreswertung &amp; Weihnachtsfeier</strong><p>Der Erstplatzierte gewinnt die Jahreswertung. Die Dritt- und Viertplatzierten laden die beiden Erstplatzierten im Rahmen der gemeinsamen Weihnachtsfeier zum Essen ein.</p><p>Bei Punktgleichheit entscheidet ein Stechen gemäß den EGE-Statuten über die endgültige Platzierung.</p></div></div>`;
@@ -94,21 +94,14 @@ function viewDays() {
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
-      <div class="scroll day-desktop" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platzierung</th>${d.players.length >= 3 ? '<th>Nearest/Longest</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
-      ${rows.map((r,i) => `<tr><td><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
-        <td>${esc(r.brutto)}</td>${d.mode === 'netto' ? `<td>${fmt(num(r.vorgabe))}</td><td>${fmt(r.net)}</td>` : ''}
-        <td>${fmt(r.placePts)}${r.tied ? '<span class="cell-sub">geteilt</span>' : ''}</td>${d.players.length >= 3 ? `<td>${r.specialPts ? fmt(r.specialPts) : '–'}</td>` : ''}
-        <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
-      </tbody></table></div>
-      <div class="day-mobile">
-        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayMobileExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}"><span class="day-extra-special">${fmt(r.placePts)}${r.specialPts?signed(r.specialPts):''}</span>${r.bonus?'<span class="day-extra-positive">'+signed(r.bonus)+'</span>':''}${r.malus?'<span class="day-extra-negative">'+signed(r.malus)+'</span>':''}</small></div></div>`).join('')}
+      <div class="day-results">
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayResultExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}"><span class="day-extra-special">${fmt(r.placePts)}${r.specialPts?signed(r.specialPts):''}</span>${r.bonus?'<span class="day-extra-positive">'+signed(r.bonus)+'</span>':''}${r.malus?'<span class="day-extra-negative">'+signed(r.malus)+'</span>':''}</small></div></div>`).join('')}
       </div>
-      ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Nearest/Longest')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
       <div class="day-quiet-actions"><button type="button" class="day-quiet-edit" data-edit="${esc(d.id)}">Bearbeiten</button><button type="button" class="day-quiet-delete" data-del="${esc(d.id)}">Löschen</button></div>
     </div>`;
   }).join('');
 }
-function dayMobileExtras(r,sp){
+function dayResultExtras(r,sp){
   const special=[],positive=[],negative=[],neutral=[];
   for(const x of CONFIG.EXTRAS.filter(x=>num(r[x.key]))){
     const label=esc(num(r[x.key])+'× '+x.short);
