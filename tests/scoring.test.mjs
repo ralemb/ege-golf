@@ -24,3 +24,7 @@ test('Beste acht; Extras zählen auch am gestrichenen Spieltag; Saison getrennt'
 test('Option Sonderwertungen zählen immer',()=>{
  assert.deepEqual(run('CONFIG.SPECIALS_ALWAYS_COUNT=true;return computeDay({mode:"brutto",players:[{name:"A",brutto:80},{name:"B",brutto:90},{name:"C",brutto:95}],specials:[{winner:"A"}]}).map(r=>[r.dayPts,r.alwaysPts])'),[[6,2],[2,0],[0,0]]);
 });
+
+test('Historische Spieltagsregeln unabhängig von aktuellen Einstellungen',()=>{
+ assert.deepEqual(run('const day={mode:"brutto",players:[{name:"A",brutto:80,birdie:1},{name:"B",brutto:90}]};const old=JSON.parse(JSON.stringify(CONFIG));CONFIG.EXTRAS.find(x=>x.key==="birdie").pts=3;CONFIG.PLACE_POINTS[2]=[8,1];return [computeDay(day,old)[0].total,computeDay(day)[0].total,computeDay(day,old)[0].total]'),[8,11,8]);
+});
