@@ -6,9 +6,14 @@
 - [ ] Versionsanzeige, konsistente Cache-Versionen, Diagnose und sichere Behandlung unklarer Speichervorgänge.
 - [ ] Ladezustand ohne falsche Offline-Warnung, optional zuletzt bestätigte Daten anzeigen (als veraltet markieren, keine Offline-Schreibvorgänge).
 - [ ] Geräteübergreifende Tests auf iPhone und Desktop.
-- [ ] Admin-Oberfläche für Spieler, Regeln und Backups; Regelversionen und historische Wertung fachlich klären.
+- [ ] Admin-Oberfläche für Spieler und Backups testen; gemeinsame Wertungsregeln bis Ende 2027 festlegen.
 
-## Beschlossene Architektur – saisonabhängige Wertung (Variante B)
+## Aktuelle Priorität – Testsaison 2026, erste offizielle Saison 2027
+- 2026 bleibt als Testbereich mit Beispieldaten erhalten; keine Übernahme dieser Ergebnisse in die Jahreswertung 2027.
+- 2027 ist die erste offizielle Saison. Die jetzt gemeinsam definierten Wertungsregeln gelten mindestens bis Ende 2027.
+- Saisonabhängige Regelverwaltung (Variante B) ist zurückgestellt; keine Freischaltung oder Migration jetzt erforderlich. Technische Vorbereitung bleibt erhalten.
+
+## Spätere Erweiterung – saisonabhängige Wertung (Variante B)
 - Jede Saison besitzt eine eigene Regelkonfiguration; neue Saisons übernehmen standardmäßig die Regeln der vorherigen Saison.
 - Änderungen an den Regeln einer Saison gelten rückwirkend für alle Spieltage dieser Saison, nicht für andere Jahre. Vor dem Speichern ist dieser Effekt ausdrücklich anzuzeigen.
 - Rohdaten bleiben unverändert; Jahreswertung, Spieltagswertung, Statistik und späterer Simulator verwenden dieselbe saisonabhängige Berechnungslogik.
