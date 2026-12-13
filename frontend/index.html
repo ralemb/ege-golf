@@ -1,13 +1,5 @@
 <!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EGE Golf – Entwicklung</title>
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<header><h1>EGE Golf</h1><p>Entwicklungsversion 0.1</p></header>
-<main><h2>Projekt vorbereitet</h2><p>Die neue Anwendung befindet sich im Aufbau. Noch keine Verbindung zum Datenspeicher.</p><nav aria-label="Geplante Bereiche">Gesamtwertung · Spieltage · Neuer Spieltag · Statistik · Regeln</nav></main>
-</body>
-</html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EGE Golf – Vorschau</title><link rel="stylesheet" href="styles.css"></head>
+<body><header><div class="top"><div class="brand"><span class="mark">E</span><div><strong>EGE GOLF</strong><small>Die gemeinsame Jahreswertung</small></div></div><label class="season">Saison <select id="year" aria-label="Saison"></select></label></div><nav id="nav" aria-label="Navigation"><button data-view="standings">Gesamtwertung</button><button data-view="days">Spieltage</button><button data-view="entry">+ Spieltag</button><button data-view="stats">Statistik</button><button data-view="rules">Regeln</button></nav></header>
+<main><aside class="notice"><strong>TESTMODUS</strong> · Fiktive Ergebnisse, nur in diesem Browser gespeichert. Keine Verbindung zur echten Datenbank.</aside><div id="app"></div><footer>EGE Golf · Vorschau 0.1 · <button id="reset" class="link">Demo zurücksetzen</button></footer></main>
+<script src="scoring.js"></script><script src="app.js"></script></body></html>
