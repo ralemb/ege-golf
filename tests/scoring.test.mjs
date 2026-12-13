@@ -28,3 +28,11 @@ test('Option Sonderwertungen zählen immer',()=>{
 test('Historische Spieltagsregeln unabhängig von aktuellen Einstellungen',()=>{
  assert.deepEqual(run('const day={mode:"brutto",players:[{name:"A",brutto:80,birdie:1},{name:"B",brutto:90}]};const old=JSON.parse(JSON.stringify(CONFIG));CONFIG.EXTRAS.find(x=>x.key==="birdie").pts=3;CONFIG.PLACE_POINTS[2]=[8,1];return [computeDay(day,old)[0].total,computeDay(day)[0].total,computeDay(day,old)[0].total]'),[8,11,8]);
 });
+
+test('Highlights: nur Birdie, Eagle und Ass, Punkte und Ereignisse je Saison',()=>{
+ assert.deepEqual(run('state.days=[{date:"2026-07-01",course:"GC A",players:[{name:"Marc",birdie:2,eagle:1,lady:5},{name:"Ralf",ass:1}]},{date:"2026-07-02",course:"GC B",players:[{name:"Marc",birdie:1}]},{date:"2027-01-01",players:[{name:"Marc",ass:10}]}];return highlights("2026").slice(0,2).map(r=>[r.name,r.total,r.counts.birdie,r.events.birdie.map(e=>[e.date,e.course,e.count,e.points])])'),[['Ralf',20,0,[]],['Marc',12,3,[['2026-07-02','GC B',1,2],['2026-07-01','GC A',2,4]]]]);
+});
+test('Highlights: leere Saison, aktive Spieler mit null Punkten',()=>{
+ assert.equal(run('return highlights("2027").length'),4);
+ assert.equal(run('return highlights("2027").every(r=>r.total===0)'),true);
+});
