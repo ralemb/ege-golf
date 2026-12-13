@@ -48,7 +48,7 @@ function seasons() {
 
 function standings(season) {
   const days = seasonDays(season);
-  const res = {};
+  const res = Object.create(null);
   const init = name => res[name] || (res[name] = { name, games: 0, list: [], bonus: 0, malus: 0, always: 0, wins: 0, specials: 0, counted: new Set(), stats: {}, brutto: [] });
   allPlayers().forEach(init);
   days.forEach(d => computeDay(d).forEach(r => {
