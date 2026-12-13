@@ -1,5 +1,551 @@
-<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EGE Golf – Vorschau</title><link rel="stylesheet" href="styles.css"></head>
-<body><header><div class="top"><div class="brand"><span class="mark">E</span><div><strong>EGE GOLF</strong><small>Die gemeinsame Jahreswertung</small></div></div><label class="season">Saison <select id="year" aria-label="Saison"></select></label></div><nav id="nav" aria-label="Navigation"><button data-view="standings">Gesamtwertung</button><button data-view="days">Spieltage</button><button data-view="entry">+ Spieltag</button><button data-view="stats">Statistik</button><button data-view="rules">Regeln</button></nav></header>
-<main><aside class="notice"><strong>TESTMODUS</strong> · Fiktive Ergebnisse, nur in diesem Browser gespeichert. Keine Verbindung zur echten Datenbank.</aside><div id="app"></div><footer>EGE Golf · Vorschau 0.1 · <button id="reset" class="link">Demo zurücksetzen</button></footer></main>
-<script src="scoring.js"></script><script src="app.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>EGE Golf-Wertung</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<meta name="theme-color" content="#00599b">
+<style>
+  :root{
+    --bg:#f8f6ee; --card:#ffffff; --ink:#1b1b1d; --muted:#6b6a66; --line:#e8e4d6;
+    --green:#00599b; --green-2:#1f74b8; --green-soft:#e2edf7; --gold:#b8860b; --yellow:#fed501; --yellow-soft:#fff5c4;
+    --red:#d1452a; --red-soft:#fdebe5; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+  header{background:var(--green);color:#fff;padding:12px 16px 0;border-bottom:4px solid var(--yellow);position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .top{display:flex;align-items:center;gap:12px;justify-content:space-between;max-width:960px;margin:0 auto}
+  h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px;white-space:nowrap;display:flex;align-items:center;gap:10px}
+  h1 img{width:46px;height:46px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+  select.season{width:auto}
+  h1 span{opacity:.75;font-weight:500}
+  select.season{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px;font-size:15px}
+  select.season option{color:#000}
+  nav{display:flex;gap:4px;overflow-x:auto;max-width:960px;margin:10px auto 0;scrollbar-width:none}
+  nav button{background:none;border:0;color:#cfe0f0;padding:10px 12px;font-size:15px;font-weight:600;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+  nav button.active{color:var(--yellow);border-bottom-color:var(--yellow)}
+  main{max-width:960px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card h2{font-size:17px;margin:0 0 12px}
+  .card h3{font-size:15px;margin:0 0 10px}
+  .muted{color:var(--muted);font-size:14px}
+  .banner{border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+  .banner.warn{background:#fff6e0;color:#7a5a00}
+  .banner.err{background:var(--red-soft);color:var(--red)}
+  .banner.ok{background:var(--green-soft);color:var(--green)}
+  .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:600}
+  th:first-child,td:first-child,th.l,td.l{text-align:left}
+  td.total{font-weight:800;font-size:17px;color:var(--green)}
+  tr.lead td{background:var(--yellow-soft)}
+  .rank{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--line)}
+  .rank.r1{background:var(--yellow)}.rank.r2{background:#d9dde0}.rank.r3{background:#e3b98d}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .struck{color:#aab3ad;text-decoration:line-through}
+  .cell-sub{display:block;font-size:11px;color:var(--muted)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer;background:var(--green);color:#fff}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:var(--green-soft);color:var(--green)}
+  .btn.danger{background:var(--red-soft);color:var(--red)}
+  .btn.small{padding:7px 11px;font-size:13px}
+  .btn.block{width:100%}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600;flex:1;min-width:120px}
+  input,select{font:inherit;padding:9px 10px;border:1px solid #cfd8d1;border-radius:9px;background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus{outline:2px solid var(--green-2);outline-offset:0;border-color:transparent}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;font-size:15px;color:var(--ink)}
+  .chip.on{background:var(--green);border-color:var(--green);color:#fff}
+  .seg{display:inline-flex;background:var(--line);border-radius:10px;padding:3px}
+  .seg button{border:0;background:none;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-size:14px;color:var(--ink)}
+  .seg button.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .pcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .pcard .name{font-weight:700;margin-bottom:8px;font-size:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .counter{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+  .counter .ctl{display:flex;align-items:center;border:1px solid #cfd8d1;border-radius:9px;overflow:hidden;background:#fff}
+  .counter .ctl button{border:0;background:var(--bg);width:38px;height:38px;font-size:18px;cursor:pointer;color:var(--ink)}
+  .counter .ctl span{flex:1;text-align:center;font-weight:700;font-size:16px;color:var(--ink)}
+  .counter.bonus .ctl span{color:var(--green)} .counter.malus .ctl span{color:var(--red)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--green-soft);color:var(--green)}
+  .tag.grey{background:var(--line);color:var(--muted)}
+  .dayhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .actions{display:flex;gap:8px}
+  .empty{text-align:center;padding:30px 10px;color:var(--muted)}
+  .legend{font-size:13px;color:var(--muted);margin-top:8px}
+  .rules td,.rules th{text-align:center}.rules td:first-child{text-align:left}
+  .spinner{width:22px;height:22px;border:3px solid var(--green-soft);border-top-color:var(--green);border-radius:50%;animation:sp 0.8s linear infinite;margin:20px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1><img src="data:image/png;base64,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" alt="EGE">Golf-Wertung <span id="modeLabel"></span></h1>
+    <select class="season" id="season" aria-label="Saison"></select>
+  </div>
+  <nav id="nav">
+    <button data-view="standings" class="active">Gesamt</button>
+    <button data-view="days">Spieltage</button>
+    <button data-view="entry">+ Spieltag</button>
+    <button data-view="stats">Statistik</button>
+    <button data-view="settings">Regeln &amp; Einstellungen</button>
+  </nav>
+</header>
+<main id="app"><div class="spinner"></div></main>
+
+<script>
+/* ===================================================================
+   KONFIGURATION – hier könnt ihr Spieler und Regeln anpassen
+   =================================================================== */
+const CONFIG = {
+
+  // Feste Spieler (ein fünfter kann einfach ergänzt werden)
+  PLAYERS: ['Marc', 'Ramon', 'Ralf', 'Claus'],
+
+  // So viele beste Spieltage zählen für die Platzierungspunkte
+  BEST_N: 8,
+
+  // Platzierungspunkte je Anzahl Spieler (Index 0 = 1. Platz)
+  PLACE_POINTS: {
+    2: [6, 2],
+    3: [6, 2, 0],
+    4: [6, 4, 2, 0],
+    5: [6, 5, 3, 2, 0]
+  },
+
+  // Punkte pro gewonnener Sonderwertung je Anzahl Spieler (bei 2 Spielern keine)
+  SPECIAL_POINTS: { 2: 0, 3: 2, 4: 2, 5: 2 },
+  SPECIAL_COUNT: 2,
+
+  // false = Sonderwertungen gehören zu den Spieltagspunkten (können gestrichen werden)
+  // true  = Sonderwertungen zählen immer, wie Bonus/Malus
+  SPECIALS_ALWAYS_COUNT: false,
+
+  // Bonus und Malus – zählen immer, auch an gestrichenen Spieltagen
+  EXTRAS: [
+    { key: 'birdie',   label: 'Birdies',            short: 'Birdie',  pts: 2 },
+    { key: 'eagle',    label: 'Eagles',             short: 'Eagle',   pts: 6 },
+    { key: 'ass',      label: 'Hole-in-One', short: 'Alb./HIO', pts: 20 },
+    { key: 'lady',     label: 'Ladies',             short: 'Lady',    pts: -2 },
+    { key: 'vierputt', label: 'Vierputts',          short: 'Vierputt',pts: -2 },
+    { key: 'strafe',   label: 'Andere Strafen',     short: 'Strafe',  pts: -2 }
+  ]
+};
+
+/* ===================================================================
+   Hilfsfunktionen
+   =================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const fmt = n => { const r = Math.round(n * 10) / 10; return (Number.isInteger(r) ? r : r.toFixed(1)).toString().replace('.', ','); };
+const signed = n => n > 0 ? '+' + fmt(n) : n < 0 ? '−' + fmt(-n) : '0';
+const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+/* ===================================================================
+   Datenspeicher: Google Apps Script oder lokal
+   =================================================================== */
+// Isolated demo storage; deliberately no network access.
+const demoKey = 'ege-original-look-demo-v1';
+function demoDays() {
+  const year = new Date().getFullYear();
+  return Array.from({length:10}, (_,i)=>({
+    id:'demo-'+i, date:year+'-'+String(3+Math.floor(i/2)).padStart(2,'0')+'-'+(i%2?'21':'07'),
+    course:'Demo Golfclub', mode:i%3===0?'netto':'brutto',
+    players:CONFIG.PLAYERS.slice(0,i===2?2:i===4?3:4).map((name,j)=>({
+      name,brutto:80+(i*7+j*11)%24,vorgabe:10+j*3,birdie:(i+j)%3===0?1:0,eagle:0,ass:0,lady:0,vierputt:(i+j)%5===0?1:0,strafe:0
+    })),
+    specials:i===2?[]:[{name:'Nearest to the Pin',winner:CONFIG.PLAYERS[i%3]},{name:'Longest Drive',winner:CONFIG.PLAYERS[(i+1)%3]}]
+  }));
+}
+const store = {
+  async list() { const raw=localStorage.getItem(demoKey); return raw===null?demoDays():JSON.parse(raw); },
+  async save(day) { const days=(await this.list()).filter(d=>d.id!==day.id);days.push(day);localStorage.setItem(demoKey,JSON.stringify(days)); },
+  async remove(id) { localStorage.setItem(demoKey,JSON.stringify((await this.list()).filter(d=>d.id!==id))); }
+};
+
+/* ===================================================================
+   Wertungslogik
+   =================================================================== */
+function computeDay(day) {
+  const n = day.players.length;
+  const table = CONFIG.PLACE_POINTS[n] || [];
+  const rows = day.players.map(p => ({
+    ...p,
+    net: num(p.brutto) - (day.mode === 'netto' ? num(p.vorgabe) : 0)
+  }));
+  // Platzierung: weniger Schläge = besser; Gleichstand teilt sich die Punkte der belegten Plätze
+  const sorted = [...rows].sort((a, b) => a.net - b.net);
+  for (let i = 0; i < sorted.length;) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1].net === sorted[i].net) j++;
+    const slice = table.slice(i, j + 1);
+    const avg = slice.reduce((s, x) => s + x, 0) / (slice.length || 1);
+    for (let k = i; k <= j; k++) { sorted[k].place = i + 1; sorted[k].placePts = avg; sorted[k].tied = j > i; }
+    i = j + 1;
+  }
+  const sp = n >= 3 ? (CONFIG.SPECIAL_POINTS[n] || 0) : 0;
+  rows.forEach(r => {
+    r.specialsWon = n >= 3 ? (day.specials || []).filter(s => s.winner === r.name).length : 0;
+    r.specialPts = r.specialsWon * sp;
+    r.bonus = 0; r.malus = 0;
+    CONFIG.EXTRAS.forEach(x => {
+      const v = num(r[x.key]) * x.pts;
+      if (x.pts > 0) r.bonus += v; else r.malus += v;
+    });
+    r.dayPts = r.placePts + (CONFIG.SPECIALS_ALWAYS_COUNT ? 0 : r.specialPts);
+    r.alwaysPts = r.bonus + r.malus + (CONFIG.SPECIALS_ALWAYS_COUNT ? r.specialPts : 0);
+    r.total = r.dayPts + r.alwaysPts;
+  });
+  return rows;
+}
+
+function allPlayers() {
+  const set = [...CONFIG.PLAYERS];
+  state.days.forEach(d => d.players.forEach(p => { if (!set.includes(p.name)) set.push(p.name); }));
+  return set;
+}
+function seasonDays(season) {
+  return state.days.filter(d => String(d.date).slice(0, 4) === String(season))
+    .sort((a, b) => (a.date + (a.createdAt || '')).localeCompare(b.date + (b.createdAt || '')));
+}
+function seasons() {
+  const s = new Set(state.days.map(d => String(d.date).slice(0, 4)));
+  s.add(String(new Date().getFullYear()));
+  return [...s].sort().reverse();
+}
+
+function standings(season) {
+  const days = seasonDays(season);
+  const res = {};
+  const init = name => res[name] || (res[name] = { name, games: 0, list: [], bonus: 0, malus: 0, always: 0, wins: 0, specials: 0, counted: new Set(), stats: {}, brutto: [] });
+  allPlayers().forEach(init);
+  days.forEach(d => computeDay(d).forEach(r => {
+    const s = init(r.name);
+    s.games++;
+    s.list.push({ id: d.id, pts: r.dayPts });
+    s.bonus += r.bonus; s.malus += r.malus;
+    s.always += r.alwaysPts;
+    if (r.place === 1) s.wins++;
+    s.specials += r.specialsWon;
+    CONFIG.EXTRAS.forEach(x => s.stats[x.key] = (s.stats[x.key] || 0) + num(r[x.key]));
+    if (num(r.brutto) > 0) s.brutto.push(num(r.brutto));
+  }));
+  Object.values(res).forEach(s => {
+    const best = [...s.list].sort((a, b) => b.pts - a.pts).slice(0, CONFIG.BEST_N);
+    best.forEach(b => s.counted.add(b.id));
+    s.dayPts = best.reduce((t, b) => t + b.pts, 0);
+    s.struck = s.list.length - best.length;
+    s.total = s.dayPts + s.always;
+  });
+  return Object.values(res).sort((a, b) => b.total - a.total || b.wins - a.wins || a.name.localeCompare(b.name));
+}
+
+/* ===================================================================
+   Zustand & Navigation
+   =================================================================== */
+const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
+
+function setView(v) {
+  state.view = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  if (v === 'entry' && !state.form) state.form = blankForm();
+  render();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
+$('#season').onchange = e => { state.season = e.target.value; render(); };
+
+async function load() {
+  state.loading = true; state.error = ''; render();
+  try { state.days = await store.list(); }
+  catch (e) { state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
+  state.loading = false;
+  render();
+}
+
+function render() {
+  $('#modeLabel').textContent = '(Demo)';
+  const ss = seasons();
+  if (!ss.includes(state.season)) ss.push(state.season);
+  $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('');
+  const app = $('#app');
+  let html = '';
+  if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
+  html += `<div class="banner warn">Testmodus: ausschließlich fiktive Daten in diesem Browser. Keine Verbindung zu einer Google-Datenbank.</div>`;
+  if (state.loading) { app.innerHTML = html + '<div class="spinner"></div>'; return; }
+  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
+  app.innerHTML = html;
+  if (state.view === 'entry') bindEntry();
+  if (state.view === 'settings') bindSettings();
+  if (state.view === 'days') bindDays();
+}
+
+/* ===================================================================
+   Ansicht: Gesamtwertung
+   =================================================================== */
+function viewStandings() {
+  const st = standings(state.season).filter(s => s.games > 0 || CONFIG.PLAYERS.includes(s.name));
+  const days = seasonDays(state.season);
+  if (!days.length) return `<div class="card empty">Für ${esc(state.season)} gibt es noch keine Spieltage.<br><br><button class="btn" onclick="setView('entry')">Ersten Spieltag eintragen</button></div>`;
+  let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table>
+    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th>Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</th><th>Bonus</th><th>Malus</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Sonder&shy;wertung</th>' : ''}</tr></thead><tbody>`;
+  st.forEach((s, i) => {
+    const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
+    h += `<tr class="${i === 0 && s.games ? 'lead' : ''}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
+      <td class="l"><b>${esc(s.name)}</b></td><td class="total">${fmt(s.total)}</td><td>${s.games}</td><td>${s.wins}</td>
+      <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} gestrichen</span>` : ''}</td>
+      <td class="pos">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg">${s.malus ? signed(s.malus) : '–'}</td>
+      ${CONFIG.SPECIALS_ALWAYS_COUNT ? `<td>${fmt(s.always - s.bonus - s.malus)}</td>` : ''}</tr>`;
+  });
+  h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Sonderwertungen'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p></div>`;
+
+  // Matrix: Punkte je Spieltag
+  const players = st.filter(s => s.games > 0);
+  const per = {}; days.forEach(d => computeDay(d).forEach(r => per[d.id + '|' + r.name] = r));
+  h += `<div class="card"><h2>Punkte je Spieltag</h2><div class="scroll"><table><thead><tr><th class="l">Spieltag</th>${players.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>`;
+  days.forEach((d, i) => {
+    h += `<tr><td class="l"><b>${i + 1}.</b> ${fmtDate(d.date)}<span class="cell-sub">${d.players.length}er · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}</span></td>`;
+    players.forEach(p => {
+      const r = per[d.id + '|' + p.name];
+      if (!r) { h += `<td class="muted">–</td>`; return; }
+      const counted = p.counted.has(d.id);
+      const ex = r.alwaysPts;
+      h += `<td><span class="${counted ? '' : 'struck'}">${fmt(r.dayPts)}</span>${ex ? `<span class="cell-sub ${ex > 0 ? 'pos' : 'neg'}">${signed(ex)}</span>` : ''}</td>`;
+    });
+    h += `</tr>`;
+  });
+  h += `</tbody></table></div><p class="legend">Große Zahl = Spieltagspunkte (<span class="struck">durchgestrichen</span> = Streichergebnis). Kleine Zahl = Bonus/Malus, zählt immer.</p></div>`;
+  return h;
+}
+
+/* ===================================================================
+   Ansicht: Spieltage
+   =================================================================== */
+function viewDays() {
+  const days = seasonDays(state.season);
+  if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
+  return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
+    const rows = computeDay(d).sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
+    const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
+    return `<div class="card">
+      <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
+        <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
+        <div class="actions"><button class="btn small ghost" data-edit="${esc(d.id)}">Bearbeiten</button><button class="btn small danger" data-del="${esc(d.id)}">Löschen</button></div></div>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platz&shy;pkt.</th>${d.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
+        <td>${esc(r.brutto)}</td>${d.mode === 'netto' ? `<td>${fmt(num(r.vorgabe))}</td><td>${fmt(r.net)}</td>` : ''}
+        <td>${fmt(r.placePts)}${r.tied ? '<span class="cell-sub">geteilt</span>' : ''}</td>${d.players.length >= 3 ? `<td>${r.specialPts ? fmt(r.specialPts) : '–'}</td>` : ''}
+        <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${sp.length ? `<p class="legend">${sp.map(s => `<b>${esc(s.name || 'Sonderwertung')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
+    </div>`;
+  }).join('');
+}
+function extrasText(r) {
+  const parts = CONFIG.EXTRAS.filter(x => num(r[x.key])).map(x => `${num(r[x.key])}× ${x.short}`);
+  return parts.length ? `<span class="cell-sub">${esc(parts.join(', '))}</span>` : '';
+}
+function bindDays() {
+  document.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const d = state.days.find(x => x.id === b.dataset.edit);
+    state.form = JSON.parse(JSON.stringify(d)); state.form._edit = true;
+    setView('entry');
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const d = state.days.find(x => x.id === b.dataset.del);
+    if (!confirm(`Spieltag vom ${fmtDate(d.date)} wirklich löschen?`)) return;
+    b.disabled = true;
+    try { await store.remove(d.id); await load(); }
+    catch (e) { state.error = 'Löschen fehlgeschlagen: ' + e.message; render(); }
+  });
+}
+
+/* ===================================================================
+   Ansicht: Spieltag eintragen
+   =================================================================== */
+function blankForm() {
+  return { id: newId(), date: today(), course: '', mode: 'brutto', players: [],
+    specials: Array.from({ length: CONFIG.SPECIAL_COUNT }, (_, i) => ({ name: i === 0 ? 'Nearest to the Pin' : 'Longest Drive', winner: '' })) };
+}
+function blankPlayer(name) {
+  const p = { name, brutto: '', vorgabe: '' };
+  CONFIG.EXTRAS.forEach(x => p[x.key] = 0);
+  return p;
+}
+
+function viewEntry() {
+  const f = state.form;
+  const sel = f.players.map(p => p.name);
+  const n = sel.length;
+  const names = allPlayers();
+  let h = `<div class="card"><h2>${f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
+    <div class="row">
+      <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}"></label>
+      <label class="f">Platz (optional)<input id="f_course" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen"></label>
+    </div>
+    <div style="margin-top:14px"><div class="muted" style="font-weight:600;margin-bottom:6px">Spielform</div>
+      <div class="seg"><button data-mode="brutto" class="${f.mode === 'brutto' ? 'on' : ''}">Brutto</button><button data-mode="netto" class="${f.mode === 'netto' ? 'on' : ''}">Netto (mit Spielvorgabe)</button></div></div>
+  </div>
+  <div class="card"><h2>Wer hat heute gespielt?</h2>
+    <div class="chips">${names.map(nm => `<button class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
+    <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 5 ? 'Maximal 5 Spieler.' :
+      `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Sonderwertungen je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Sonderwertungen'}`}</p>
+  </div>`;
+
+  if (n >= 2 && n <= 5) {
+    h += `<div class="card"><h2>Ergebnisse</h2>`;
+    f.players.forEach((p, i) => {
+      h += `<div class="pcard"><div class="name">${esc(p.name)}</div>
+        <div class="row" style="margin-bottom:10px">
+          <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
+          ${f.mode === 'netto' ? `<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" placeholder="0"></label>` : ''}
+        </div>
+        <div class="grid">${CONFIG.EXTRAS.map(x => `<div class="counter ${x.pts > 0 ? 'bonus' : 'malus'}">${esc(x.label)} (${signed(x.pts)})
+          <div class="ctl"><button data-i="${i}" data-k="${x.key}" data-d="-1">−</button><span id="c_${i}_${x.key}">${num(p[x.key])}</span><button data-i="${i}" data-k="${x.key}" data-d="1">+</button></div></div>`).join('')}</div>
+      </div>`;
+    });
+    h += `</div>`;
+    if (n >= 3) {
+      h += `<div class="card"><h2>Sonderwertungen</h2>${f.specials.map((s, i) => `<div class="row" style="margin-bottom:10px">
+        <label class="f">Sonderwertung ${i + 1}<input data-sp="${i}" data-spk="name" value="${esc(s.name)}"></label>
+        <label class="f">Gewinner<select data-sp="${i}" data-spk="winner"><option value="">– keiner –</option>${sel.map(nm => `<option ${s.winner === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label></div>`).join('')}</div>`;
+    }
+    h += `<div class="card"><h2>Vorschau</h2><div id="preview"></div>
+      <div class="row" style="margin-top:14px"><button class="btn block" id="f_save">${f._edit ? 'Änderungen speichern' : 'Spieltag speichern'}</button>
+      ${f._edit ? '<button class="btn ghost block" id="f_cancel">Abbrechen</button>' : ''}</div><div id="f_msg"></div></div>`;
+  }
+  return h;
+}
+
+function previewHtml() {
+  const f = state.form;
+  if (f.players.some(p => String(p.brutto).trim() === '')) return `<p class="muted">Bitte für alle Spieler die Brutto-Schläge eintragen.</p>`;
+  const rows = computeDay(f).sort((a, b) => a.place - b.place);
+  return `<div class="scroll"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>${f.mode === 'netto' ? 'Netto' : 'Brutto'}</th><th>Platz</th>${f.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus/Malus</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b></td><td class="total">${fmt(r.total)}</td><td>${fmt(r.net)}</td><td>${fmt(r.placePts)}</td>${f.players.length >= 3 ? `<td>${fmt(r.specialPts)}</td>` : ''}<td class="${r.bonus + r.malus >= 0 ? 'pos' : 'neg'}">${signed(r.bonus + r.malus)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function bindEntry() {
+  const f = state.form;
+  const upd = () => { const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
+  $('#f_date').oninput = e => f.date = e.target.value;
+  $('#f_course').oninput = e => f.course = e.target.value;
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { f.mode = b.dataset.mode; render(); });
+  document.querySelectorAll('[data-player]').forEach(b => b.onclick = () => {
+    const nm = b.dataset.player;
+    if (f.players.some(p => p.name === nm)) {
+      f.players = f.players.filter(p => p.name !== nm);
+      f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
+    } else if (f.players.length < 5) {
+      f.players.push(blankPlayer(nm));
+      const order = allPlayers();
+      f.players.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+    }
+    render();
+  });
+  document.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { f.players[+inp.dataset.i][inp.dataset.k] = inp.value; upd(); });
+  document.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => {
+    const p = f.players[+b.dataset.i], k = b.dataset.k;
+    p[k] = Math.max(0, num(p[k]) + +b.dataset.d);
+    $(`#c_${b.dataset.i}_${k}`).textContent = p[k]; upd();
+  });
+  document.querySelectorAll('[data-sp]').forEach(el => el.oninput = el.onchange = () => { f.specials[+el.dataset.sp][el.dataset.spk] = el.value; upd(); });
+  const cancel = $('#f_cancel'); if (cancel) cancel.onclick = () => { state.form = null; setView('days'); };
+  const save = $('#f_save');
+  if (save) save.onclick = async () => {
+    const msg = $('#f_msg');
+    if (!f.date) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte ein Datum wählen.</div>`; return; }
+    if (f.players.some(p => String(p.brutto).trim() === '' || num(p.brutto) <= 0)) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte für alle Spieler gültige Brutto-Schläge eintragen.</div>`; return; }
+    const day = JSON.parse(JSON.stringify(f));
+    delete day._edit;
+    if (day.players.length < 3) day.specials = [];
+    day.createdAt = day.createdAt || new Date().toISOString();
+    save.disabled = true; save.textContent = 'Speichere …';
+    try {
+      await store.save(day);
+      state.form = null;
+      state.season = day.date.slice(0, 4);
+      await load();
+      setView('days');
+    } catch (e) {
+      save.disabled = false; save.textContent = 'Erneut versuchen';
+      msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern fehlgeschlagen: ${esc(e.message)}</div>`;
+    }
+  };
+  upd();
+}
+
+/* ===================================================================
+   Ansicht: Statistik
+   =================================================================== */
+function viewStats() {
+  const st = standings(state.season).filter(s => s.games > 0);
+  if (!st.length) return `<div class="card empty">Noch keine Daten für ${esc(state.season)}.</div>`;
+  const avg = a => a.length ? fmt(a.reduce((s, x) => s + x, 0) / a.length) : '–';
+  const rows = [
+    ['Spiele', s => s.games],
+    ['Siege', s => s.wins],
+    ['Sonderwertungen gewonnen', s => s.specials],
+    ['Ø Brutto-Schläge', s => avg(s.brutto)],
+    ['Bestes Brutto', s => s.brutto.length ? Math.min(...s.brutto) : '–'],
+    ...CONFIG.EXTRAS.map(x => [x.label, s => s.stats[x.key] || 0, x.pts > 0 ? 'pos' : 'neg']),
+    ['Bonuspunkte', s => signed(s.bonus), 'pos'],
+    ['Maluspunkte', s => signed(s.malus), 'neg'],
+    ['Ø Punkte pro Spiel (alles)', s => fmt((s.list.reduce((t, x) => t + x.pts, 0) + s.always) / s.games)]
+  ];
+  return `<div class="card"><h2>Statistik ${esc(state.season)}</h2><div class="scroll"><table><thead><tr><th class="l"></th>${st.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(([l, f, c]) => `<tr><td class="l">${esc(l)}</td>${st.map(s => `<td class="${c || ''}">${f(s)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div></div>`;
+}
+
+/* ===================================================================
+   Ansicht: Regeln & Einstellungen
+   =================================================================== */
+function viewSettings() {
+  const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number);
+  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Sonderwertung</th></tr></thead><tbody>
+    ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3,4].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}</td><td class="${x.pts > 0 ? 'pos' : 'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
+    <ul class="muted" style="padding-left:18px;margin:12px 0 0">
+      <li>Weniger Schläge = besserer Platz. Bei Netto wird die Spielvorgabe vom Brutto abgezogen.</li>
+      <li>Gleichstand: Die Spieler teilen sich die Punkte der belegten Plätze (z. B. zwei Erste im 4er: je (6+4)/2 = 5).</li>
+      <li>Es zählen die besten ${CONFIG.BEST_N} Spieltage${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' (Platzierung + Sonderwertungen)'}.</li>
+      <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
+    </ul></div>
+
+  <div class="card"><h2>Gemeinsamer Speicher</h2>
+    <p class="muted">Die eigene Datenbank wird nach den Backend-Tests angeschlossen. Administrative Funktionen sind in dieser Vorschau noch nicht verfügbar.</p>
+  </div>
+  <div class="card"><h2>Demo</h2>
+    <p class="muted">Setzt nur die lokalen fiktiven Spieltage zurück.</p>
+    <button class="btn ghost" id="s_reset">Demo zurücksetzen</button>
+  </div>`;
+}
+function bindSettings() {
+  $('#s_reset').onclick = async () => {
+    if (!confirm('Lokale Demo-Änderungen zurücksetzen?')) return;
+    try { localStorage.removeItem(demoKey); await load(); }
+    catch (e) { state.error='Demo konnte nicht zurückgesetzt werden.';render(); }
+  };
+}
+
+load();
+</script>
+</body>
+</html>
