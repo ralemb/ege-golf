@@ -1,0 +1,45 @@
+name: Frontend Veröffentlichung
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'frontend/**', 'tests/**', '.github/workflows/frontend-deploy.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ege-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pflichtprüfungen
+        run: |
+          for f in frontend/*.js; do node --check "$f"; done
+          node --test tests/*.test.mjs
+      - name: Nur öffentliche Frontend-Dateien bereitstellen
+        run: |
+          mkdir -p site/frontend
+          cp index.html site/
+          cp frontend/*.js frontend/*.css frontend/index.html site/frontend/
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Webseite veröffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v4
