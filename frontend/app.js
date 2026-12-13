@@ -1,3 +1,4 @@
+const APP_VERSION = '0.2.1';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -11,10 +12,12 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(
 $('#season').onchange = e => { state.season = e.target.value; render(); };
 
 async function load() {
+  if (state.fetching) return;
+  state.fetching=true;
   state.loading = true; state.error = ''; render();
   try { state.days = await store.list(); }
   catch (e) { state.days=[]; state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
-  state.loading = false;
+  state.loading = false; state.fetching=false;
   try { render(); } catch(e) { $('#app').textContent='Darstellungsfehler: '+e.message+' – bitte Seite neu laden.'; }
 }
 
@@ -26,10 +29,9 @@ function render() {
   const app = $('#app');
   let html = '';
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
-  html += `<div class="banner ${remoteRevision===null ? "warn" : "ok"}">${remoteRevision===null ? "Noch keine bestätigte Datenbankverbindung." : "Gemeinsamer Google-Speicher · Testspieltage sind echte gespeicherte Datensätze."} <button class="btn small ghost" data-reload>Aktualisieren</button></div>`;
-  if (state.loading) { app.innerHTML = html + '<div class="spinner"></div>'; return; }
+  if (state.loading) { app.innerHTML = '<div class="banner ok" role="status">Aktuelle Spielstände werden geladen …</div><div class="spinner"></div>'; return; }
+  html += `<div class="banner ${remoteRevision===null ? "warn" : "ok"}">${remoteRevision===null ? "Keine bestätigte Datenbankverbindung. Bitte aktualisieren." : "Gemeinsamer Google-Speicher · Datenstand "+remoteRevision} <button class="btn small ghost" data-reload>Aktualisieren</button></div>`;
   if (remoteRevision===null) { app.innerHTML=html; return; }
-  if (remoteRevision===null && state.view==='entry' && !state.form) { app.innerHTML=html; return; }
   if (state.view==='entry' && !state.form) state.form=blankForm();
   html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
   app.innerHTML = html;
@@ -275,6 +277,7 @@ function viewSettings() {
 
   <div class="card"><h2>Gemeinsamer Speicher</h2>
     <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Administrative Änderungen und Wiederherstellungen sind noch nicht in der Oberfläche verfügbar.</p>
+    <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision}</p>
   </div>`;
 }
 function bindSettings() {}
