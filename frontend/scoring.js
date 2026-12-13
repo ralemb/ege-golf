@@ -1,6 +1,7 @@
-function computeDay(day) {
+// Explicit rule configuration enables historical calculations without changing global defaults.
+function computeDay(day, rules = CONFIG) {
   const n = day.players.length;
-  const table = CONFIG.PLACE_POINTS[n] || [];
+  const table = rules.PLACE_POINTS[n] || [];
   const rows = day.players.map(p => ({
     ...p,
     net: num(p.brutto) - (day.mode === 'netto' ? num(p.vorgabe) : 0)
@@ -15,17 +16,17 @@ function computeDay(day) {
     for (let k = i; k <= j; k++) { sorted[k].place = i + 1; sorted[k].placePts = avg; sorted[k].tied = j > i; }
     i = j + 1;
   }
-  const sp = n >= 3 ? (CONFIG.SPECIAL_POINTS[n] || 0) : 0;
+  const sp = n >= 3 ? (rules.SPECIAL_POINTS[n] || 0) : 0;
   rows.forEach(r => {
     r.specialsWon = n >= 3 ? (day.specials || []).filter(s => s.winner === r.name).length : 0;
     r.specialPts = r.specialsWon * sp;
     r.bonus = 0; r.malus = 0;
-    CONFIG.EXTRAS.forEach(x => {
+    rules.EXTRAS.forEach(x => {
       const v = num(r[x.key]) * x.pts;
       if (x.pts > 0) r.bonus += v; else r.malus += v;
     });
-    r.dayPts = r.placePts + (CONFIG.SPECIALS_ALWAYS_COUNT ? 0 : r.specialPts);
-    r.alwaysPts = r.bonus + r.malus + (CONFIG.SPECIALS_ALWAYS_COUNT ? r.specialPts : 0);
+    r.dayPts = r.placePts + (rules.SPECIALS_ALWAYS_COUNT ? 0 : r.specialPts);
+    r.alwaysPts = r.bonus + r.malus + (rules.SPECIALS_ALWAYS_COUNT ? r.specialPts : 0);
     r.total = r.dayPts + r.alwaysPts;
   });
   return rows;
