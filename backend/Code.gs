@@ -23,12 +23,17 @@ function locked_(fn) {
 }
 function db_(c) { return SpreadsheetApp.openById(c.db); }
 function read_(db) {
-  const s = {};
-  Object.keys(HEADERS).forEach(n => {
-    const sh = db.getSheetByName(n), h = HEADERS[n].split(' ');
-    if (!sh || JSON.stringify(sh.getRange(1,1,1,h.length).getValues()[0]) !== JSON.stringify(h)) fail_('Datenstruktur ungültig.');
-    s[n] = sh.getLastRow() > 1 ? sh.getRange(2,1,sh.getLastRow()-1,h.length).getValues().filter(r=>r[0] !== '') : [];
-    s[n].forEach(r=>r.forEach((v,i)=>{if(v instanceof Date) r[i]=v.toISOString();}));
+  // Read via the same API used for writes, avoiding SpreadsheetApp read caches.
+  const names=Object.keys(HEADERS);
+  const response=Sheets.Spreadsheets.Values.batchGet(db.getId(),{
+    ranges:names.map(n=>"'"+n.replace(/'/g,"''")+"'!A:"+String.fromCharCode(64+HEADERS[n].split(' ').length)),
+    valueRenderOption:'UNFORMATTED_VALUE'
+  });
+  const s={};
+  names.forEach((n,i)=>{
+    const h=HEADERS[n].split(' '), rows=response.valueRanges[i].values||[];
+    if(JSON.stringify(rows[0])!==JSON.stringify(h))fail_('Datenstruktur ungültig.');
+    s[n]=rows.slice(1).filter(r=>r[0]!==''&&r[0]!=null).map(r=>h.map((_,j)=>r[j]??''));
   });
   return s;
 }
@@ -93,13 +98,13 @@ function snapshot_(folder,s,label) {
 }
 // Sheets API batchUpdate is atomic across all six tabs. Use RAW typed cell values.
 function write_(db,s) {
-  const req=[];
+  const req=[], existing=read_(db), meta=Sheets.Spreadsheets.get(db.getId(),{fields:'sheets(properties(sheetId,title,gridProperties(rowCount)) )'.replace(/ /g,'')});
   Object.keys(HEADERS).forEach(n=>{
-    const sh=db.getSheetByName(n), h=HEADERS[n].split(' '), rows=s[n], count=Math.max(sh.getLastRow()-1,rows.length);
-    if(count+1>sh.getMaxRows()) req.push({appendDimension:{sheetId:sh.getSheetId(),dimension:'ROWS',length:count+1-sh.getMaxRows()}});
+    const sh=meta.sheets.find(x=>x.properties.title===n).properties, h=HEADERS[n].split(' '), rows=s[n], count=Math.max(existing[n].length,rows.length);
+    if(count+1>sh.gridProperties.rowCount) req.push({appendDimension:{sheetId:sh.sheetId,dimension:'ROWS',length:count+1-sh.gridProperties.rowCount}});
     if(!count)return;
     const values=rows.map(r=>({values:r.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:typeof v==='boolean'?{boolValue:v}:{stringValue:String(v??'')}}))}));
-    req.push({updateCells:{range:{sheetId:sh.getSheetId(),startRowIndex:1,endRowIndex:count+1,startColumnIndex:0,endColumnIndex:h.length},rows:values,fields:'userEnteredValue'}});
+    req.push({updateCells:{range:{sheetId:sh.sheetId,startRowIndex:1,endRowIndex:count+1,startColumnIndex:0,endColumnIndex:h.length},rows:values,fields:'userEnteredValue'}});
   });
   Sheets.Spreadsheets.batchUpdate({requests:req},db.getId());
 }
@@ -224,6 +229,7 @@ function testBackup() {
 // restores the original business state, retaining audit history and snapshots.
 function testRoundTrip() {
   const c=config_();
+  cleanupFailedIntegration_();
   const initial=handle_({action:'list'});
   const id='integration-'+Utilities.getUuid();
   const p=initial.players.filter(x=>x.active).slice(0,2);
@@ -239,20 +245,20 @@ function testRoundTrip() {
   Logger.log('OK: doppelte Spieler abgewiesen');
   let created=handle_({action:'saveDay',expectedRevision:initial.revision,day:d});
   let current=handle_({action:'list'});
-  expect(current.days.some(x=>x.id===id&&x.players[0].brutto===80),'Speichern fehlgeschlagen.');
+  expect(current.days.some(x=>x.id===id&&x.players.some(y=>y.playerId===p[0].id&&Number(y.brutto)===80)),'Speichern fehlgeschlagen.');
   expect(rejects(()=>handle_({action:'deleteDay',expectedRevision:initial.revision,id})),'Revisionsschutz fehlgeschlagen.');
   Logger.log('OK: Speichern und Revisionsschutz');
   d.players[0].brutto=85;
   const edited=handle_({action:'saveDay',expectedRevision:created.revision,day:d});
   current=handle_({action:'list'});
-  expect(current.days.some(x=>x.id===id&&x.players[0].brutto===85),'Bearbeiten fehlgeschlagen.');
+  expect(current.days.some(x=>x.id===id&&x.players.some(y=>y.playerId===p[0].id&&Number(y.brutto)===85)),'Bearbeiten fehlgeschlagen.');
   const deleted=handle_({action:'deleteDay',expectedRevision:edited.revision,id});
   expect(!handle_({action:'list'}).days.some(x=>x.id===id),'Löschen fehlgeschlagen.');
   Logger.log('OK: Bearbeiten und Löschen');
   const audit=read_(db_(c))['Änderungsprotokoll'];
   const restoreId=audit.find(x=>Number(x[0])===edited.revision)[5];
   const restored=handle_({action:'restoreBackup',expectedRevision:deleted.revision,backupId:restoreId,adminPassword:c.password});
-  expect(handle_({action:'list'}).days.some(x=>x.id===id&&x.players[0].brutto===85),'Wiederherstellung fehlgeschlagen.');
+  expect(handle_({action:'list'}).days.some(x=>x.id===id&&x.players.some(y=>y.playerId===p[0].id&&Number(y.brutto)===85)),'Wiederherstellung fehlgeschlagen.');
   const originalId=audit.find(x=>Number(x[0])===created.revision)[4];
   handle_({action:'restoreBackup',expectedRevision:restored.revision,backupId:originalId,adminPassword:c.password});
   expect(!handle_({action:'list'}).days.some(x=>x.id===id),'Bereinigung fehlgeschlagen.');
@@ -281,4 +287,17 @@ function seedDemoData() {
     const f=DriveApp.getFileById(after);f.setName(f.getName().replace('-candidate-','-after-'));
     Logger.log('10 Demo-Spieltage dauerhaft gespeichert.');
   });
+}
+
+function cleanupFailedIntegration_() {
+  const c=config_(), current=handle_({action:'list'});
+  const s=read_(db_(c));
+  if(!s.Spieltage.length)return;
+  // Only clean the known failed first run, never normal rounds.
+  if(s.Spieltage.length!==1||s.Spieltage[0][0]!=='integration-460cdd8d-bd97-43ac-af7e-467bcd1665cb'||current.revision!==1) return;
+  const entry=s['Änderungsprotokoll'].find(r=>Number(r[0])===1&&r[2]==='saveDay'&&r[3]===s.Spieltage[0][0]);
+  if(!entry)fail_('Testbereinigung: Protokoll fehlt.');
+  handle_({action:'restoreBackup',expectedRevision:current.revision,backupId:entry[4],adminPassword:c.password});
+  if(read_(db_(c)).Spieltage.length)fail_('Testbereinigung fehlgeschlagen.');
+  Logger.log('OK: abgebrochenen ersten Test bereinigt.');
 }
