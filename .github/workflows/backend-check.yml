@@ -1,6 +1,8 @@
 name: Google Backend Verbindungstest
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 7 * * 1'
   push:
     branches: [main]
     paths: ['.github/workflows/backend-check.yml']
@@ -17,7 +19,7 @@ jobs:
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
         run: |
-          set -eu
+          set -euo pipefail
           umask 077
           test -n "$CLASPRC_JSON"
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
