@@ -1,0 +1,72 @@
+name: Google Backend Veröffentlichung
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ege-backend-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DEPLOYMENT_ID: AKfycbyMSBkQ4UG8jITePu0nhW25q4vq3lXsGZ9uyZ7c6BbOzin2aoraOuwDcK4IeUI4B-Ha
+      SCRIPT_ID: 1Ixp7bPBajAfKpP8jkIMWVgcxKYIVyj_-Q9ZMZygcIi4ehE-bBNR-VNIU
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Syntax und Manifest prüfen
+        run: |
+          node --check < backend/Code.gs
+          node -e 'const m=require("./backend/appsscript.json"); if(m.runtimeVersion!=="V8" || m.webapp.access!=="ANYONE_ANONYMOUS" || m.webapp.executeAs!=="USER_DEPLOYING" || !m.dependencies.enabledAdvancedServices.some(s=>s.userSymbol==="Sheets"&&s.version==="v4")) process.exit(1)'
+      - name: CLASP installieren
+        run: npm install --global @google/clasp@3.4.1
+      - name: Bestehende Version prüfen und erneut veröffentlichen
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$CLASPRC_JSON"
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          trap 'rm -f "$HOME/.clasprc.json"' EXIT
+          unset CLASPRC_JSON
+          mkdir -p "$RUNNER_TEMP/remote" "$RUNNER_TEMP/local"
+          printf '{"scriptId":"%s"}' "$SCRIPT_ID" > "$RUNNER_TEMP/remote/.clasp.json"
+          cd "$RUNNER_TEMP/remote"
+          clasp list-deployments "$SCRIPT_ID" > "$RUNNER_TEMP/deployments.txt"
+          previous=$(grep -F "$DEPLOYMENT_ID" "$RUNNER_TEMP/deployments.txt" | sed -nE 's/.* @([0-9]+).*/\1/p')
+          [[ "$previous" =~ ^[0-9]+$ ]]
+          echo "Bisherige Version: $previous"
+          clasp pull
+          cd "$GITHUB_WORKSPACE"
+          cp backend/Code.gs "$RUNNER_TEMP/local/Code.gs"
+          cp backend/appsscript.json "$RUNNER_TEMP/local/appsscript.json"
+          printf '{"scriptId":"%s"}' "$SCRIPT_ID" > "$RUNNER_TEMP/local/.clasp.json"
+          python - <<'PY'
+          import os,json,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          r=p/'remote'; l=p/'local'
+          sources=[f for f in r.iterdir() if f.suffix in ('.js','.gs','.html','.ts')]
+          assert len(sources)==1 and sources[0].stem=='Code', 'Unerwartete Remote-Dateien'
+          assert sources[0].read_text().rstrip()==(l/'Code.gs').read_text().rstrip(), 'Remote-Code weicht ab; keine Veröffentlichung'
+          assert json.loads((r/'appsscript.json').read_text())==json.loads((l/'appsscript.json').read_text()), 'Manifest weicht ab'
+          PY
+          health() {
+            curl --fail --silent --show-error --location --max-time 40 "https://script.google.com/macros/s/$DEPLOYMENT_ID/exec" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const d=JSON.parse(s);if(d.ok!==true||!Array.isArray(d.days)||!Number.isInteger(d.revision))process.exit(1);console.log("Datenbank erreichbar; Revision "+d.revision)})'
+          }
+          health
+          cd "$RUNNER_TEMP/local"
+          # First release is intentionally identical to existing HEAD.
+          clasp push --force
+          clasp update-deployment "$DEPLOYMENT_ID" --description "EGE Golf GitHub ${GITHUB_SHA:0:12}"
+          if ! health; then
+            echo "Gesundheitsprüfung fehlgeschlagen; bisherige Version wiederherstellen."
+            clasp update-deployment "$DEPLOYMENT_ID" --versionNumber "$previous" --description "Rollback Version $previous"
+            health
+            exit 1
+          fi
+          clasp list-deployments "$SCRIPT_ID"
