@@ -1,0 +1,27 @@
+name: Google Backend Verbindungstest
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backend-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: CLASP installieren
+        run: npm install --global @google/clasp@3.4.1
+      - name: Google-Bereitstellungen lesend pruefen
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -eu
+          umask 077
+          test -n "$CLASPRC_JSON"
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          trap 'rm -f "$HOME/.clasprc.json"' EXIT
+          unset CLASPRC_JSON
+          clasp list-deployments 1Ixp7bPBajAfKpP8jkIMWVgcxKYIVyj_-Q9ZMZygcIi4ehE-bBNR-VNIU | tee "$RUNNER_TEMP/deployments.txt"
+          grep -Fq 'AKfycbyMSBkQ4UG8jITePu0nhW25q4vq3lXsGZ9uyZ7c6BbOzin2aoraOuwDcK4IeUI4B-Ha' "$RUNNER_TEMP/deployments.txt"
