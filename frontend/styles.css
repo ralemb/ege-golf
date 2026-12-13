@@ -96,3 +96,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   .standings-table .cell-sub{font-size:9px;white-space:nowrap}
   .card h2{margin-bottom:8px}
 }
+
+/* Grenze zwischen den ersten beiden und den folgenden Plätzen. */
+.standings-table tr.dinner-cut td{border-top:3px solid var(--green)}
+.dinner-note{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:13px;line-height:1.45}
+.dinner-note strong{color:var(--green)}
+.dinner-note p{margin:4px 0 0}
+.dinner-note .dinner-tie{font-size:12px}
