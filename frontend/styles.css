@@ -141,3 +141,5 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 }
 
 .day-strokes strong{font-size:13px;color:var(--ink);font-weight:700}
+
+.day-extra-positive{color:#287747}.day-extra-negative{color:#bd5147}.day-extras{white-space:normal}
