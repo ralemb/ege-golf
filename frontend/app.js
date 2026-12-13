@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.19';
+const APP_VERSION = '0.2.20';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -101,7 +101,7 @@ function viewDays() {
         <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="day-mobile">
-        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayMobileExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}">${fmt(r.placePts)}${[r.specialPts,r.bonus,r.malus].filter(p=>p!==0).map(p=>signed(p)).join('')}</small></div></div>`).join('')}
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayMobileExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}"><span class="day-extra-special">${fmt(r.placePts)}${r.specialPts?signed(r.specialPts):''}</span>${r.bonus?'<span class="day-extra-positive">'+signed(r.bonus)+'</span>':''}${r.malus?'<span class="day-extra-negative">'+signed(r.malus)+'</span>':''}</small></div></div>`).join('')}
       </div>
       ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Nearest/Longest')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
     </div>`;
@@ -116,7 +116,7 @@ function dayMobileExtras(r,sp){
   for(const x of sp.filter(x=>x.winner===r.name)){
     special.push(esc(/nearest/i.test(x.name)?'Nearest':/longest/i.test(x.name)?'Longest':x.name||'Sonderwertung'));
   }
-  return [[special,'day-extra-positive'],[positive,'day-extra-positive'],[negative,'day-extra-negative'],[neutral,'muted']].filter(([items])=>items.length).map(([items,cls])=>`<span class="cell-sub day-extras ${cls}">${items.join(' · ')}</span>`).join('');
+  return [[special,'day-extra-special'],[positive,'day-extra-positive'],[negative,'day-extra-negative'],[neutral,'muted']].filter(([items])=>items.length).map(([items,cls])=>`<span class="cell-sub day-extras ${cls}">${items.join(' · ')}</span>`).join('');
 }
 function extrasText(r) {
   const parts = CONFIG.EXTRAS.filter(x => num(r[x.key])).map(x => `<span class="${x.pts>0?'day-extra-positive':x.pts<0?'day-extra-negative':'muted'}">${esc(num(r[x.key])+'× '+x.short)}</span>`);
