@@ -6,11 +6,15 @@ let remotePlayers = [];
 const isRemote = () => true;
 async function requestApi(body) {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL)) throw new Error('Backend-Adresse ungültig.');
-  const response = await fetch(API_URL, body ? {method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),credentials:'omit',redirect:'follow'} : {method:'GET',cache:'no-store',credentials:'omit',redirect:'follow'});
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try {
+  const response = await fetch(API_URL, body ? {signal:controller.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),credentials:'omit',redirect:'follow'} : {signal:controller.signal,method:'GET',cache:'no-store',credentials:'omit',redirect:'follow'});
   if(!response.ok) throw new Error('Backend nicht erreichbar.');
   const data=await response.json();
   if(!data.ok) throw new Error(data.error||'Backend-Fehler');
   return data;
+  } catch(e) { if(e.name==='AbortError')throw new Error('Zeitüberschreitung – bitte Daten aktualisieren und Speicherung prüfen.'); throw e; } finally {clearTimeout(timer);}
 }
 function playerId(name) {
   const p=remotePlayers.find(x=>x.name===name);
