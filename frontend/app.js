@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.2';
+const APP_VERSION = '0.2.3';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -15,9 +15,9 @@ $('#season').onchange = e => { if(state.mutating){e.target.value=state.season;re
 async function load() {
   if (state.fetching || state.mutating) return;
   state.fetching=true;
-  state.loading = true; state.error = ''; render();
+  state.loading = true; state.error = ''; remoteRevision=null; render();
   try { state.days = await store.list(); }
-  catch (e) { state.days=[]; state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
+  catch (e) { state.days=readCachedSnapshot()||[]; state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
   state.loading = false; state.fetching=false;
   try { render(); } catch(e) { $('#app').textContent='Darstellungsfehler: '+e.message+' – bitte Seite neu laden.'; }
 }
@@ -30,14 +30,16 @@ function render() {
   const app = $('#app');
   let html = '';
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
-  if (state.loading) { app.innerHTML = '<div class="banner ok" role="status">Aktuelle Spielstände werden geladen …</div><div class="spinner"></div>'; return; }
-  html += `<div class="banner ${remoteRevision===null ? "warn" : "ok"}">${remoteRevision===null ? "Keine bestätigte Datenbankverbindung. Bitte aktualisieren." : "Gemeinsamer Google-Speicher · Datenstand "+remoteRevision} <button class="btn small ghost" data-reload>Aktualisieren</button></div>`;
-  if (remoteRevision===null) { app.innerHTML=html; return; }
+  const readOnly=state.loading||remoteRevision===null;
+  if(state.loading&&!snapshotInfo){app.innerHTML='<div class="banner ok" role="status">Aktuelle Spielstände werden geladen …</div><div class="spinner"></div>';return;}
+  html += `<div class="banner ${readOnly?"warn":"ok"}" role="status">${state.loading?"Aktualisiere … · letzter bestätigter Stand":readOnly?"Keine Verbindung · letzter bestätigter Stand":"Gemeinsamer Google-Speicher · Datenstand "+remoteRevision}${readOnly&&snapshotInfo?" · "+new Date(snapshotInfo.at).toLocaleString("de-DE"):""} ${state.loading?"":'<button class="btn small ghost" data-reload>Aktualisieren</button>'}</div>`;
+  if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
   html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
   if (state.view === 'settings') bindSettings();
+  if(readOnly){app.querySelectorAll('[data-edit],[data-del],[data-open-entry]').forEach(b=>b.disabled=true);return;}
   if (state.view === 'days') bindDays();
 }
 
@@ -283,9 +285,10 @@ function viewSettings() {
 
   <div class="card"><h2>Gemeinsamer Speicher</h2>
     <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Administrative Änderungen und Wiederherstellungen sind noch nicht in der Oberfläche verfügbar.</p>
-    <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision}</p>
+    <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision??snapshotInfo?.revision??'–'} · Letzte Anfrage: ${lastLoadMs===null?'–':lastLoadMs+' ms'}</p>
   </div>`;
 }
 function bindSettings() {}
-document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.mutating||state.fetching)return; if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
+document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')&&!state.loading&&remoteRevision!==null) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.mutating||state.fetching)return; if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
+state.days=readCachedSnapshot()||[];
 load();
