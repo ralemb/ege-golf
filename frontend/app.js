@@ -15,7 +15,7 @@ async function load() {
   try { state.days = await store.list(); }
   catch (e) { state.days=[]; state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
   state.loading = false;
-  render();
+  try { render(); } catch(e) { $('#app').textContent='Darstellungsfehler: '+e.message+' – bitte Seite neu laden.'; }
 }
 
 function render() {
@@ -28,6 +28,7 @@ function render() {
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
   html += `<div class="banner ${remoteRevision===null ? "warn" : "ok"}">${remoteRevision===null ? "Noch keine bestätigte Datenbankverbindung." : "Gemeinsamer Google-Speicher · Testspieltage sind echte gespeicherte Datensätze."} <button class="btn small ghost" data-reload>Aktualisieren</button></div>`;
   if (state.loading) { app.innerHTML = html + '<div class="spinner"></div>'; return; }
+  if (remoteRevision===null) { app.innerHTML=html; return; }
   if (remoteRevision===null && state.view==='entry' && !state.form) { app.innerHTML=html; return; }
   if (state.view==='entry' && !state.form) state.form=blankForm();
   html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
@@ -223,8 +224,8 @@ function bindEntry() {
       await store.save(day);
       state.form = null;
       state.season = day.date.slice(0, 4);
-      await load();
       setView('days');
+      await load();
     } catch (e) {
       save.disabled = remoteRevision===null; save.textContent = remoteRevision===null ? 'Daten neu laden' : 'Erneut versuchen';
       msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern nicht bestätigt: ${esc(e.message)}. Bitte aktualisieren und den Spieltag prüfen, bevor du erneut speicherst.</div>`;
