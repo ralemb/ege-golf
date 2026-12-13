@@ -13,21 +13,23 @@ $('#season').onchange = e => { state.season = e.target.value; render(); };
 async function load() {
   state.loading = true; state.error = ''; render();
   try { state.days = await store.list(); }
-  catch (e) { state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
+  catch (e) { state.days=[]; state.error = 'Daten konnten nicht geladen werden: ' + e.message; }
   state.loading = false;
   render();
 }
 
 function render() {
-  $('#modeLabel').textContent = '(Demo)';
+  $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : '';
   const ss = seasons();
   if (!ss.includes(state.season)) ss.push(state.season);
   $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('');
   const app = $('#app');
   let html = '';
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
-  html += `<div class="banner warn">Testmodus: ausschließlich fiktive Daten in diesem Browser. Keine Verbindung zu einer Google-Datenbank.</div>`;
+  html += `<div class="banner ${remoteRevision===null ? "warn" : "ok"}">${remoteRevision===null ? "Noch keine bestätigte Datenbankverbindung." : "Gemeinsamer Google-Speicher · Testspieltage sind echte gespeicherte Datensätze."} <button class="btn small ghost" data-reload>Aktualisieren</button></div>`;
   if (state.loading) { app.innerHTML = html + '<div class="spinner"></div>'; return; }
+  if (remoteRevision===null && state.view==='entry' && !state.form) { app.innerHTML=html; return; }
+  if (state.view==='entry' && !state.form) state.form=blankForm();
   html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, settings: viewSettings })[state.view]();
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
@@ -132,7 +134,7 @@ function viewEntry() {
   const f = state.form;
   const sel = f.players.map(p => p.name);
   const n = sel.length;
-  const names = allPlayers();
+  const names = [...new Set([...CONFIG.PLAYERS,...sel])];
   let h = `<div class="card"><h2>${f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
     <div class="row">
       <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}"></label>
@@ -211,7 +213,7 @@ function bindEntry() {
   if (save) save.onclick = async () => {
     const msg = $('#f_msg');
     if (!f.date) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte ein Datum wählen.</div>`; return; }
-    if (f.players.some(p => String(p.brutto).trim() === '' || num(p.brutto) <= 0)) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte für alle Spieler gültige Brutto-Schläge eintragen.</div>`; return; }
+    if (f.players.some(p => String(p.brutto).trim() === '' || !Number.isInteger(Number(p.brutto)) || Number(p.brutto) < 1 || Number(p.brutto) > 500)) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte für alle Spieler gültige Brutto-Schläge eintragen.</div>`; return; }
     const day = JSON.parse(JSON.stringify(f));
     delete day._edit;
     if (day.players.length < 3) day.specials = [];
@@ -224,8 +226,8 @@ function bindEntry() {
       await load();
       setView('days');
     } catch (e) {
-      save.disabled = false; save.textContent = 'Erneut versuchen';
-      msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern fehlgeschlagen: ${esc(e.message)}</div>`;
+      save.disabled = remoteRevision===null; save.textContent = remoteRevision===null ? 'Daten neu laden' : 'Erneut versuchen';
+      msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern nicht bestätigt: ${esc(e.message)}. Bitte aktualisieren und den Spieltag prüfen, bevor du erneut speicherst.</div>`;
     }
   };
   upd();
@@ -271,20 +273,9 @@ function viewSettings() {
     </ul></div>
 
   <div class="card"><h2>Gemeinsamer Speicher</h2>
-    <p class="muted">Die eigene Datenbank wird nach den Backend-Tests angeschlossen. Administrative Funktionen sind in dieser Vorschau noch nicht verfügbar.</p>
-  </div>
-  <div class="card"><h2>Demo</h2>
-    <p class="muted">Setzt nur die lokalen fiktiven Spieltage zurück.</p>
-    <button class="btn ghost" id="s_reset">Demo zurücksetzen</button>
+    <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Administrative Änderungen und Wiederherstellungen sind noch nicht in der Oberfläche verfügbar.</p>
   </div>`;
 }
-function bindSettings() {
-  $('#s_reset').onclick = async () => {
-    if (!confirm('Lokale Demo-Änderungen zurücksetzen?')) return;
-    try { localStorage.removeItem(demoKey); await load(); }
-    catch (e) { state.error='Demo konnte nicht zurückgesetzt werden.';render(); }
-  };
-}
-
-document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')) setView('entry'); });
+function bindSettings() {}
+document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
 load();
