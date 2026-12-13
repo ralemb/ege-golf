@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.12';
+const APP_VERSION = '0.2.13';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -94,13 +94,17 @@ function viewDays() {
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         <div class="actions"><button class="btn small ghost" data-edit="${esc(d.id)}">Bearbeiten</button><button class="btn small danger" data-del="${esc(d.id)}">Löschen</button></div></div>
-      <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platz&shy;pkt.</th>${d.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
+      <div class="scroll day-desktop" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platz&shy;pkt.</th>${d.players.length >= 3 ? '<th>Sonder</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td><span class="rank r${r.place}">${r.place}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
         <td>${esc(r.brutto)}</td>${d.mode === 'netto' ? `<td>${fmt(num(r.vorgabe))}</td><td>${fmt(r.net)}</td>` : ''}
         <td>${fmt(r.placePts)}${r.tied ? '<span class="cell-sub">geteilt</span>' : ''}</td>${d.players.length >= 3 ? `<td>${r.specialPts ? fmt(r.specialPts) : '–'}</td>` : ''}
         <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
       </tbody></table></div>
-      ${sp.length ? `<p class="legend">${sp.map(s => `<b>${esc(s.name || 'Sonderwertung')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
+      <div class="day-mobile">
+        ${rows.map(r=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">Brutto ${esc(r.brutto)}${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${extrasText(r)}<div class="day-breakdown">Platz ${fmt(r.placePts)}${r.tied?' (geteilt)':''}${d.players.length>=3?' · Sonder '+fmt(r.specialPts):''}${r.bonus?' · Bonus '+signed(r.bonus):''}${r.malus?' · Malus '+signed(r.malus):''}</div></div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span></div></div>`).join('')}
+        ${sp.map(x=>`<div class="day-special"><span>${esc(x.name||'Sonderwertung')}</span><b>${esc(x.winner||'keiner')}</b></div>`).join('')}
+      </div>
+      ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Sonderwertung')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
     </div>`;
   }).join('');
 }
