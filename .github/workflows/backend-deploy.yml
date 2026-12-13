@@ -1,6 +1,9 @@
 name: Google Backend Veröffentlichung
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend-deploy.yml']
 permissions:
   contents: read
 concurrency:
@@ -34,7 +37,7 @@ jobs:
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
           trap 'rm -f "$HOME/.clasprc.json"' EXIT
           unset CLASPRC_JSON
-          mkdir -p "$RUNNER_TEMP/remote" "$RUNNER_TEMP/local"
+          mkdir -p "$RUNNER_TEMP/remote" "$RUNNER_TEMP/published" "$RUNNER_TEMP/local"
           printf '{"scriptId":"%s"}' "$SCRIPT_ID" > "$RUNNER_TEMP/remote/.clasp.json"
           cd "$RUNNER_TEMP/remote"
           clasp list-deployments "$SCRIPT_ID" > "$RUNNER_TEMP/deployments.txt"
@@ -42,6 +45,9 @@ jobs:
           [[ "$previous" =~ ^[0-9]+$ ]]
           echo "Bisherige Version: $previous"
           clasp pull
+          cp .clasp.json "$RUNNER_TEMP/published/.clasp.json"
+          cd "$RUNNER_TEMP/published"
+          clasp pull --versionNumber "$previous"
           cd "$GITHUB_WORKSPACE"
           cp backend/Code.gs "$RUNNER_TEMP/local/Code.gs"
           cp backend/appsscript.json "$RUNNER_TEMP/local/appsscript.json"
@@ -49,10 +55,13 @@ jobs:
           python - <<'PY'
           import os,json,pathlib
           p=pathlib.Path(os.environ['RUNNER_TEMP'])
-          r=p/'remote'; l=p/'local'
+          r=p/'remote'; l=p/'local'; v=p/'published'
           sources=[f for f in r.iterdir() if f.suffix in ('.js','.gs','.html','.ts')]
           assert len(sources)==1 and sources[0].stem=='Code', 'Unerwartete Remote-Dateien'
-          assert sources[0].read_text().rstrip()==(l/'Code.gs').read_text().rstrip(), 'Remote-Code weicht ab; keine Veröffentlichung'
+          published=[f for f in v.iterdir() if f.suffix in ('.js','.gs','.html','.ts')]
+          assert len(published)==1 and published[0].stem=='Code', 'Unerwartete veröffentlichte Dateien'
+          assert sources[0].read_text().rstrip()==published[0].read_text().rstrip(), 'Nicht veröffentlichte manuelle Änderungen in Google; Abbruch'
+          assert json.loads((r/'appsscript.json').read_text())==json.loads((v/'appsscript.json').read_text()), 'Nicht veröffentlichte Manifeständerung in Google'
           assert json.loads((r/'appsscript.json').read_text())==json.loads((l/'appsscript.json').read_text()), 'Manifest weicht ab'
           PY
           health() {
@@ -60,10 +69,9 @@ jobs:
           }
           health
           cd "$RUNNER_TEMP/local"
-          # First release is intentionally identical to existing HEAD.
+          # GitHub is the source of truth; remote HEAD must match deployed version.
           clasp push --force
-          clasp update-deployment "$DEPLOYMENT_ID" --description "EGE Golf GitHub ${GITHUB_SHA:0:12}"
-          if ! health; then
+          if ! clasp update-deployment "$DEPLOYMENT_ID" --description "EGE Golf GitHub ${GITHUB_SHA:0:12}" || ! health; then
             echo "Gesundheitsprüfung fehlgeschlagen; bisherige Version wiederherstellen."
             clasp update-deployment "$DEPLOYMENT_ID" --versionNumber "$previous" --description "Rollback Version $previous"
             health
