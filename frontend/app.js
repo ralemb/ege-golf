@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.17';
+const APP_VERSION = '0.2.18';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -101,8 +101,7 @@ function viewDays() {
         <td class="pos">${r.bonus ? signed(r.bonus) : '–'}</td><td class="neg">${r.malus ? signed(r.malus) : '–'}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="day-mobile">
-        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayMobileExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span></div></div>`).join('')}
-        ${sp.map(x=>`<div class="day-special"><span>${esc(x.name||'Nearest/Longest')}</span><b>${esc(x.winner||'keiner')}</b></div>`).join('')}
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayMobileExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}">${fmt(r.placePts)}${[r.specialPts,r.bonus,r.malus].filter(p=>p!==0).map(p=>signed(p)).join('')}</small></div></div>`).join('')}
       </div>
       ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Nearest/Longest')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
     </div>`;
