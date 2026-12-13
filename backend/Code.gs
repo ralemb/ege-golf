@@ -1,4 +1,4 @@
-// EGE Golf backend v0.1 – not deployed. Configuration in Script Properties.
+// EGE Golf backend v0.1.2 – konsistenter API-Lesezugriff, Testbereinigung.
 const HEADERS = {
   Spieltage: 'id datum golfplatz modus sonderwertungen_json regelversion revision erstellt_utc geaendert_utc geloescht_utc',
   Ergebnisse: 'spieltag_id spieler_id brutto vorgabe birdie eagle ass lady vierputt strafe',
@@ -293,11 +293,12 @@ function cleanupFailedIntegration_() {
   const c=config_(), current=handle_({action:'list'});
   const s=read_(db_(c));
   if(!s.Spieltage.length)return;
-  // Only clean the known failed first run, never normal rounds.
-  if(s.Spieltage.length!==1||s.Spieltage[0][0]!=='integration-460cdd8d-bd97-43ac-af7e-467bcd1665cb'||current.revision!==1) return;
-  const entry=s['Änderungsprotokoll'].find(r=>Number(r[0])===1&&r[2]==='saveDay'&&r[3]===s.Spieltage[0][0]);
+  // Restore the empty baseline only for the two verified abandoned test rounds.
+  const allowed=['integration-460cdd8d-bd97-43ac-af7e-467bcd1665cb','integration-2c05ec34-b153-4169-ab74-bddfacb5bc47'];
+  if(current.revision!==2||s.Spieltage.length!==2||!s.Spieltage.every(r=>allowed.includes(r[0])&&r[2]==='TEST – Integration'))fail_('Testbereinigung: unerwarteter Datenbestand; keine Änderung.');
+  const entry=s['Änderungsprotokoll'].find(r=>Number(r[0])===1&&r[2]==='saveDay'&&r[3]===allowed[0]);
   if(!entry)fail_('Testbereinigung: Protokoll fehlt.');
   handle_({action:'restoreBackup',expectedRevision:current.revision,backupId:entry[4],adminPassword:c.password});
   if(read_(db_(c)).Spieltage.length)fail_('Testbereinigung fehlgeschlagen.');
-  Logger.log('OK: abgebrochenen ersten Test bereinigt.');
+  Logger.log('OK: beide abgebrochenen Tests bereinigt.');
 }
