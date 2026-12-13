@@ -76,17 +76,15 @@
 /* Responsive foundations; keep original palette and visual identity. */
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #00599b;outline-offset:3px}header button:focus-visible{outline-color:#fed501}.scroll{max-width:100%;overscroll-behavior-x:contain}.counter .ctl button{min-width:44px;min-height:44px}.btn,.chip,.seg button{min-height:44px}nav button{min-height:44px}input,select{min-height:44px}.card{min-width:0}header{padding-top:max(12px,env(safe-area-inset-top))}@media(max-width:600px){main{padding:10px 12px 24px}header{padding-left:12px;padding-right:12px}.top{gap:6px}h1{font-size:clamp(14px,4vw,19px);gap:6px;white-space:normal}h1 img{width:36px;height:36px}h1 span{font-size:12px}.card{padding:12px}.row label.f{min-width:0;flex:1 1 140px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.counter .ctl{min-width:0}.counter .ctl button{width:44px;flex-shrink:0}.counter .ctl span{min-width:18px}nav button{padding:10px 9px;font-size:14px}input,select{font-size:16px}.actions{flex-wrap:wrap}.dayhead{gap:8px}.seg{max-width:100%}.seg button{padding:8px 10px}.scroll{padding-bottom:4px}}@media(max-width:340px){.grid{grid-template-columns:1fr}.top{align-items:flex-start}}
 /* Mobile overview: keep all navigation entries and standings figures visible. */
-.mobile-label,.mobile-extra,.storage-short{display:none}
+.storage-short{display:none}
 @media(max-width:600px){
   header{padding-bottom:0}
   #nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3px;overflow:visible;margin-top:8px}
   #nav button{white-space:normal;line-height:1.15;font-size:13px;padding:5px 2px;min-width:0;min-height:44px}
   .storage-status{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;font-size:12px;margin-bottom:10px;flex-wrap:wrap}
   .storage-status .btn{min-height:36px;font-size:12px;padding:4px 8px}
-  .storage-full,.desktop-label,.standings-table .desktop-extra{display:none}
-  .storage-short,.mobile-label{display:inline}
-  .standings-table .mobile-extra{display:table-cell}
-  .standings-table .mobile-extra span{display:block}
+  .storage-full{display:none}
+  .storage-short{display:inline}
   .standings-table{font-size:clamp(11px,3.3vw,14px);table-layout:auto}
   .standings-table th,.standings-table td{padding:7px 3px;letter-spacing:0;white-space:normal}
   .standings-table th{font-size:clamp(9px,2.7vw,11px);text-transform:none}
@@ -124,22 +122,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .birdie-events{padding:0 0 8px 8px}
 @media(max-width:600px){.birdie-summary{font-size:13px}.birdie-summary th{font-size:11px;text-transform:none}.birdie-summary td.total{font-size:17px}.birdie-summary th,.birdie-summary td{padding:9px 3px}}
 
-/* Compact mobile match-day cards, with complete scoring details. */
-.day-mobile{display:none}
-@media(max-width:600px){
- .day-desktop{display:none}
- .day-mobile{display:block;margin-top:12px;border-top:1px solid var(--line)}
- .day-player{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
- .day-player-info{min-width:0;overflow-wrap:anywhere;font-size:15px}
- .day-strokes,.day-breakdown{font-size:11px;color:var(--muted);margin-top:3px;white-space:normal}
- .day-player-info .cell-sub{margin-top:3px}
- .day-total{text-align:center;color:var(--green);min-width:40px}
- .day-total strong{display:block;font-size:23px;line-height:1.1}
- .day-total span{font-size:10px;color:var(--muted)}
- .day-special{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;font-size:13px;overflow-wrap:anywhere}
- .day-special b{text-align:right}
-}
-
+/* Shared responsive match-day cards. */
+.day-results{display:block;margin-top:12px;border-top:1px solid var(--line)}
+.day-player{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.day-player-info{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.day-strokes{font-size:11px;color:var(--muted);margin-top:3px;white-space:normal}
+.day-player-info .cell-sub{margin-top:3px}
+.day-total{text-align:center;color:var(--green);min-width:40px}
+.day-total strong{display:block;font-size:23px;line-height:1.1}
+.day-total span{font-size:10px;color:var(--muted)}
 .day-strokes strong{font-size:13px;color:var(--ink);font-weight:700}
 
 .day-extra-positive{color:#287747}.day-extra-negative{color:#bd5147}.day-extras{white-space:normal}
@@ -157,4 +148,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .match-day-card .dayhead{margin:calc(-1 * var(--day-pad)) calc(-1 * var(--day-pad)) 12px;padding:13px var(--day-pad);background:var(--green-soft);border-bottom:1px solid #c6d9e8;border-left:4px solid var(--green)}
 .match-day-card .dayhead h3{color:var(--green);font-size:16px}
 .match-day-card .dayhead .muted{margin-top:3px;font-size:13px}
-@media(max-width:600px){.match-day-card{--day-pad:12px;margin-bottom:24px}.match-day-card .dayhead{padding-top:12px;padding-bottom:12px;margin-bottom:0}.match-day-card .day-mobile{margin-top:0;border-top:0}}
+@media(max-width:600px){.match-day-card{--day-pad:12px;margin-bottom:24px}.match-day-card .dayhead{padding-top:12px;padding-bottom:12px;margin-bottom:0}.match-day-card .day-results{margin-top:0;border-top:0}}
+
+/* Same standings and match-day content on every screen. */
+.standings-extras span{display:block}
+.standings-table abbr{text-decoration:none}
+.standings-table th,.standings-table td{white-space:normal}
+@media(min-width:601px){
+ #nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}
+ #nav button{white-space:normal;padding:10px 5px}
+ .match-day-card .dayhead{margin-bottom:0}
+ .match-day-card .day-results{margin-top:0;border-top:0}
+ .day-player{grid-template-columns:32px minmax(0,1fr) minmax(90px,auto);gap:16px;padding:15px 4px}
+ .day-player .rank{width:32px;height:32px}
+ .day-player-info{font-size:18px}
+ .day-strokes,.day-player-info .cell-sub{font-size:14px}
+ .day-strokes strong{font-size:16px}
+ .day-total strong{font-size:29px}
+ .day-total span,.day-point-breakdown{font-size:12px}
+ .day-quiet-actions button{font-size:13px}
+}
+@media(min-width:601px) and (max-width:760px){#nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
