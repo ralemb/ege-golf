@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.8';
+const APP_VERSION = '0.2.9';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -54,13 +54,13 @@ function viewStandings() {
     <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span class="desktop-label">Spieltags&shy;punkte<br>(beste ${CONFIG.BEST_N})</span><span class="mobile-label">Runden<br>(${CONFIG.BEST_N})</span></th><th class="desktop-extra">Bonus</th><th class="desktop-extra">Malus</th><th class="mobile-extra">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Sonder&shy;wertung</th>' : ''}</tr></thead><tbody>`;
   st.forEach((s, i) => {
     const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
-    h += `<tr class="${i === 0 && s.games ? 'lead' : ''}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
+    h += `<tr class="${[i === 0 && s.games ? 'lead' : '', i === 2 ? 'dinner-cut' : ''].filter(Boolean).join(' ')}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
       <td class="l"><b>${esc(s.name)}</b></td><td class="total">${fmt(s.total)}</td><td>${s.games}</td><td>${s.wins}</td>
       <td>${fmt(s.dayPts)}${s.struck ? `<span class="cell-sub">${s.struck} <span class="desktop-label">gestrichen</span><span class="mobile-label">str.</span></span>` : ''}</td>
       <td class="pos desktop-extra">${s.bonus ? signed(s.bonus) : '–'}</td><td class="neg desktop-extra">${s.malus ? signed(s.malus) : '–'}</td><td class="mobile-extra"><span class="pos">${s.bonus ? signed(s.bonus) : '–'}</span><span class="neg">${s.malus ? signed(s.malus) : '–'}</span></td>
       ${CONFIG.SPECIALS_ALWAYS_COUNT ? `<td>${fmt(s.always - s.bonus - s.malus)}</td>` : ''}</tr>`;
   });
-  h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Sonderwertungen'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p></div>`;
+  h += `</tbody></table></div><p class="legend">Spieltagspunkte: Platzierung${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' + Sonderwertungen'}, es zählen die besten ${CONFIG.BEST_N} Spieltage. Bonus und Malus zählen immer.</p><div class="dinner-note"><strong>Jahreswertung &amp; Weihnachtsfeier</strong><p>Der Erstplatzierte gewinnt die Jahreswertung. Die Dritt- und Viertplatzierten laden die beiden Erstplatzierten im Rahmen der gemeinsamen Weihnachtsfeier zum Essen ein.</p>${st.length>=3&&st[1].total===st[2].total?'<p class="muted dinner-tie">Punktgleichheit an der Trennlinie: Die endgültige Zuordnung ist noch offen.</p>':''}</div></div>`;
 
   // Matrix: Punkte je Spieltag
   const players = st.filter(s => s.games > 0);
