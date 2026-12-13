@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.4';
+const APP_VERSION = '0.2.5';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -284,7 +284,7 @@ function viewSettings() {
     </ul></div>
 
   <div class="card"><h2>Gemeinsamer Speicher</h2>
-    <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Spieler- und Regelverwaltung folgen separat.</p>
+    <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Regelverwaltung folgt separat.</p>
     <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision??snapshotInfo?.revision??'–'} · Letzte Anfrage: ${lastLoadMs===null?'–':lastLoadMs+' ms'}</p>
   </div>
   ${remoteRevision===null||state.loading?'':`<div class="card"><h2>Administration · Datensicherungen</h2>
@@ -292,9 +292,54 @@ function viewSettings() {
   <label class="f">Admin-Passwort<input type="password" id="admin_pw" autocomplete="off" maxlength="256"></label>
   <button class="btn" id="admin_list">Sicherungen anzeigen</button>
   <div id="admin_result" role="status"></div>
-  </div>`}`;
+  </div><div class="card"><h2>Administration · Spieler</h2>
+  <p class="muted">Spieler können umbenannt, hinzugefügt oder deaktiviert werden. Frühere Ergebnisse bleiben ihrer festen Spieler-ID zugeordnet. Namensänderungen erscheinen auch in früheren Wertungen.</p>
+  <label class="f">Admin-Passwort<input type="password" id="players_pw" autocomplete="off" maxlength="256"></label>
+  <button class="btn" id="players_open">Spieler verwalten</button>
+  <div id="players_result" role="status"></div></div>`}`;
 }
+
+function bindPlayerAdmin(){
+  const pw=$('#players_pw'),open=$('#players_open'),out=$('#players_result');
+  if(!pw||!open||!out)return;
+  let draft=[],base=null;
+  function draw(){
+    out.innerHTML='<div style="margin-top:12px">'+draft.map((p,i)=>'<div style="margin-bottom:12px"><label class="f">Spieler '+(i+1)+'<input data-player-name="'+i+'" maxlength="80" value="'+esc(p.name)+'"></label><label><input type="checkbox" data-player-active="'+i+'" '+(p.active?'checked':'')+'> Aktiv</label></div>').join('')+'<button class="btn ghost" id="players_add">Spieler hinzufügen</button> <button class="btn" id="players_save">Änderungen speichern</button><p class="muted">Mindestens zwei Spieler müssen aktiv bleiben. Zum Speichern Passwort erneut eingeben.</p></div>';
+    out.querySelectorAll('[data-player-name]').forEach(el=>el.oninput=()=>{draft[Number(el.dataset.playerName)].name=el.value;});
+    out.querySelectorAll('[data-player-active]').forEach(el=>el.onchange=()=>{draft[Number(el.dataset.playerActive)].active=el.checked;});
+    $('#players_add').onclick=()=>{if(state.mutating||draft.length>=50)return;draft.push({id:newId(),name:'',active:true});draw();};
+    $('#players_save').onclick=async()=>{
+      if(state.mutating||state.fetching||remoteRevision===null||remoteRevision!==base)return;
+      const players=draft.map(p=>({...p,name:p.name.trim()}));
+      if(players.some(p=>!p.name||p.name.length>80||/^[=+@-]/.test(p.name))||new Set(players.map(p=>p.name.toLowerCase())).size!==players.length||players.filter(p=>p.active).length<2){alert('Bitte eindeutige gültige Namen und mindestens zwei aktive Spieler angeben.');return;}
+      const password=pw.value;pw.value='';
+      if(!password){alert('Bitte Admin-Passwort erneut eingeben.');return;}
+      if(!confirm('Spielerliste für alle Nutzer aktualisieren?'))return;
+      state.mutating=true;remoteRevision=null;out.textContent='Spieler werden gespeichert …';
+      try{
+        const result=await requestApi({action:'updatePlayers',adminPassword:password,expectedRevision:base,players});
+        if(!Number.isSafeInteger(result.revision))throw Error('Antwort ungültig.');
+        state.form=null;state.mutating=false;await load();
+        alert(result.warning||'Spielerliste vom Server bestätigt.');
+      }catch(e){state.mutating=false;state.error='Spieleränderung nicht bestätigt: '+e.message+'. Bitte aktualisieren.';render();}
+    };
+  }
+  open.onclick=async()=>{
+    if(state.mutating||state.fetching||remoteRevision===null)return;
+    const password=pw.value;pw.value='';
+    if(!password){out.textContent='Bitte Admin-Passwort eingeben.';return;}
+    state.mutating=true;open.disabled=true;out.textContent='Zugriff wird geprüft …';
+    try{
+      const result=await requestApi({action:'listBackups',adminPassword:password});
+      if(result.revision!==remoteRevision){out.textContent='Daten inzwischen geändert. Bitte aktualisieren.';return;}
+      base=result.revision;draft=remotePlayers.map(p=>({...p}));draw();
+    }catch(e){out.textContent='Zugriff nicht bestätigt: '+e.message;}
+    finally{state.mutating=false;open.disabled=false;}
+  };
+}
+
 function bindSettings() {
+  bindPlayerAdmin();
   const pw=$('#admin_pw'), list=$('#admin_list'), out=$('#admin_result');
   if(!pw||!list||!out)return;
   let listedRevision=null, allowed=[];
