@@ -103,3 +103,23 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .dinner-note strong{color:var(--green)}
 .dinner-note p{margin:4px 0 0}
 .dinner-note .dinner-tie{font-size:12px}
+
+/* Birdie-Bälle: compact ranking and expandable achievements. */
+.birdie-summary{table-layout:fixed}
+.birdie-summary th:first-child{width:26%}
+.birdie-summary th,.birdie-summary td{padding:9px 5px;text-align:center;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
+.birdie-summary th.l,.birdie-summary td.l{text-align:left}
+.birdie-summary abbr{text-decoration:none}
+.birdie-player{border-bottom:1px solid var(--line)}
+.birdie-player:last-child{border-bottom:0}
+.birdie-player summary{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:44px;cursor:pointer;list-style:none}
+.birdie-player summary::-webkit-details-marker{display:none}
+.birdie-player summary::after{content:'⌄';color:var(--muted);font-size:20px}
+.birdie-player[open] summary::after{content:'⌃'}
+.birdie-name,.birdie-event-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.birdie-total{color:var(--green);white-space:nowrap}
+.birdie-event{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.birdie-event-icon{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:var(--green-soft);color:var(--green)}
+.birdie-event-text{font-size:14px}
+.birdie-events{padding:0 0 8px 8px}
+@media(max-width:600px){.birdie-summary{font-size:13px}.birdie-summary th{font-size:11px;text-transform:none}.birdie-summary td.total{font-size:17px}.birdie-summary th,.birdie-summary td{padding:9px 3px}}
