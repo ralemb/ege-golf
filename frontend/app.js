@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.3';
+const APP_VERSION = '0.2.4';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -284,11 +284,57 @@ function viewSettings() {
     </ul></div>
 
   <div class="card"><h2>Gemeinsamer Speicher</h2>
-    <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Administrative Änderungen und Wiederherstellungen sind noch nicht in der Oberfläche verfügbar.</p>
+    <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Spieler- und Regelverwaltung folgen separat.</p>
     <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision??snapshotInfo?.revision??'–'} · Letzte Anfrage: ${lastLoadMs===null?'–':lastLoadMs+' ms'}</p>
-  </div>`;
+  </div>
+  ${remoteRevision===null||state.loading?'':`<div class="card"><h2>Administration · Datensicherungen</h2>
+  <p class="muted">Nur mit Admin-Passwort. Das Passwort wird nicht gespeichert. Eine Wiederherstellung ersetzt den gesamten fachlichen Datenbestand, nicht nur die ausgewählte Saison.</p>
+  <label class="f">Admin-Passwort<input type="password" id="admin_pw" autocomplete="off" maxlength="256"></label>
+  <button class="btn" id="admin_list">Sicherungen anzeigen</button>
+  <div id="admin_result" role="status"></div>
+  </div>`}`;
 }
-function bindSettings() {}
+function bindSettings() {
+  const pw=$('#admin_pw'), list=$('#admin_list'), out=$('#admin_result');
+  if(!pw||!list||!out)return;
+  let listedRevision=null, allowed=[];
+  const message=t=>{out.textContent=t;};
+  list.onclick=async()=>{
+    if(state.mutating||state.fetching||remoteRevision===null)return;
+    const password=pw.value; pw.value='';
+    if(!password){message('Bitte Admin-Passwort eingeben.');return;}
+    state.mutating=true;list.disabled=true;message('Sicherungen werden geladen …');
+    try {
+      const result=await requestApi({action:'listBackups',adminPassword:password});
+      if(!Array.isArray(result.backups)||!Number.isSafeInteger(result.revision))throw Error('Antwort ungültig.');
+      listedRevision=result.revision;allowed=result.backups;
+      if(listedRevision!==remoteRevision){message('Datenstand inzwischen geändert. Bitte aktualisieren.');return;}
+      if(!allowed.length){message('Keine Sicherungen vorhanden.');return;}
+      out.innerHTML='<p class="muted">Sicherungen: '+allowed.length+' · Datenstand '+listedRevision+'</p><label class="f">Sicherung auswählen<select id="admin_backup">'+allowed.map((b,i)=>'<option value="'+i+'">'+esc(b.name)+' · '+esc(new Date(b.createdAt).toLocaleString('de-DE'))+'</option>').join('')+'</select></label><p class="muted">Zur Wiederherstellung das Admin-Passwort erneut eingeben.</p><button class="btn danger" id="admin_restore">Ausgewählte Sicherung wiederherstellen</button>';
+      $('#admin_restore').onclick=async()=>{
+        if(state.mutating||state.fetching||remoteRevision===null||remoteRevision!==listedRevision)return;
+        const b=allowed[Number($('#admin_backup').value)];
+        if(!b)return;
+        const password=pw.value;pw.value='';
+        if(!password){alert('Bitte Admin-Passwort erneut eingeben.');return;}
+        if(!confirm('Gesamten Datenbestand durch diese Sicherung ersetzen? '+b.name))return;
+        if(prompt('Zur Bestätigung WIEDERHERSTELLEN eingeben')!=='WIEDERHERSTELLEN')return;
+        state.mutating=true; remoteRevision=null;message('Wiederherstellung läuft …');
+        try {
+          const result=await requestApi({action:'restoreBackup',adminPassword:password,backupId:b.id,expectedRevision:listedRevision});
+          if(!Number.isSafeInteger(result.revision))throw Error('Antwort ungültig.');
+          try{localStorage.removeItem(SNAPSHOT_KEY);}catch{}
+          snapshotInfo=null;state.days=[];state.form=null;state.mutating=false;
+          await load();
+          alert(result.warning||'Wiederherstellung vom Server bestätigt. Datenstand bitte kontrollieren.');
+        } catch(e) {
+          state.mutating=false;state.error='Wiederherstellung nicht bestätigt: '+e.message+'. Bitte aktualisieren und Daten prüfen.';render();
+        }
+      };
+    } catch(e){message('Sicherungen konnten nicht geladen werden: '+e.message);}
+    finally{state.mutating=false;list.disabled=false;}
+  };
+}
 document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')&&!state.loading&&remoteRevision!==null) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.mutating||state.fetching)return; if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
 state.days=readCachedSnapshot()||[];
 load();
