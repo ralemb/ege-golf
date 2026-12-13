@@ -1,7 +1,8 @@
-const APP_VERSION = '0.2.1';
+const APP_VERSION = '0.2.2';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
+  if (state.mutating) return;
   state.view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   if (v === 'entry' && !state.form) state.form = blankForm();
@@ -9,10 +10,10 @@ function setView(v) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
-$('#season').onchange = e => { state.season = e.target.value; render(); };
+$('#season').onchange = e => { if(state.mutating){e.target.value=state.season;return;} state.season = e.target.value; render(); };
 
 async function load() {
-  if (state.fetching) return;
+  if (state.fetching || state.mutating) return;
   state.fetching=true;
   state.loading = true; state.error = ''; render();
   try { state.days = await store.list(); }
@@ -114,9 +115,10 @@ function bindDays() {
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     const d = state.days.find(x => x.id === b.dataset.del);
     if (!confirm(`Spieltag vom ${fmtDate(d.date)} wirklich löschen?`)) return;
-    b.disabled = true;
-    try { await store.remove(d.id); await load(); }
-    catch (e) { state.error = 'Löschen fehlgeschlagen: ' + e.message; render(); }
+    if(state.mutating || state.fetching) return;
+    state.mutating=true; b.disabled=true;
+    try { await store.remove(d.id); state.mutating=false; await load(); }
+    catch (e) { state.mutating=false; state.error = 'Löschen nicht bestätigt: ' + e.message + '. Bitte Daten aktualisieren und prüfen.'; render(); }
   });
 }
 
@@ -221,14 +223,18 @@ function bindEntry() {
     delete day._edit;
     if (day.players.length < 3) day.specials = [];
     day.createdAt = day.createdAt || new Date().toISOString();
+    if(state.mutating || state.fetching) return;
+    state.mutating=true;
     save.disabled = true; save.textContent = 'Speichere …';
     try {
       await store.save(day);
+      state.mutating=false;
       state.form = null;
       state.season = day.date.slice(0, 4);
       setView('days');
       await load();
     } catch (e) {
+      state.mutating=false;
       save.disabled = remoteRevision===null; save.textContent = remoteRevision===null ? 'Daten neu laden' : 'Erneut versuchen';
       msg.innerHTML = `<div class="banner err" style="margin-top:10px">Speichern nicht bestätigt: ${esc(e.message)}. Bitte aktualisieren und den Spieltag prüfen, bevor du erneut speicherst.</div>`;
     }
@@ -281,5 +287,5 @@ function viewSettings() {
   </div>`;
 }
 function bindSettings() {}
-document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
+document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.mutating||state.fetching)return; if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
 load();
