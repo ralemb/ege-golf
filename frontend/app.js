@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.21';
+const APP_VERSION = '0.2.22';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -90,7 +90,7 @@ function viewDays() {
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
     const rows = computeDay(d).sort((a, b) => b.total - a.total || a.place - b.place || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
-    return `<div class="card">
+    return `<div class="card match-day-card">
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
