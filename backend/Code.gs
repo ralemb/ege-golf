@@ -47,7 +47,7 @@ function date_(v) {
   const d=new Date(v+'T00:00:00Z'); if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v) fail_('Ungültiges Datum.'); return v;
 }
 function rules_(s,version) {
-  const r={}; s.Regeln.filter(x=>x[0]===version).forEach(x=>{r[x[1]]=JSON.parse(String(x[2]));});
+  const r=Object.create(null); s.Regeln.filter(x=>x[0]===version).forEach(x=>{r[x[1]]=JSON.parse(String(x[2]));});
   return validateRules_(r);
 }
 function validateRules_(r) {
@@ -80,7 +80,7 @@ function dayRows_(s,d,old,rev,now) {
   return {day:[id,date_(d.date),str_(d.course??'',160,true),d.mode,JSON.stringify(specials),version,rev,old?old[7]:now,now,''],results};
 }
 function public_(s) {
-  const versions={}; [...new Set(s.Regeln.map(r=>r[0]))].forEach(v=>versions[v]=rules_(s,v));
+  const versions=Object.create(null); [...new Set(s.Regeln.map(r=>r[0]))].forEach(v=>versions[v]=rules_(s,v));
   return {ok:true,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
     players:s.Spieler.map(r=>({id:r[0],name:r[1],active:r[2]===true})),
     days:s.Spieltage.filter(r=>!r[9]).map(r=>({id:r[0],date:String(r[1]).slice(0,10),course:r[2],mode:r[3],specials:JSON.parse(r[4]),ruleVersion:r[5],revision:Number(r[6]),createdAt:r[7],updatedAt:r[8],
@@ -122,13 +122,13 @@ function throttle_() {
 }
 function backupFiles_(folder) {
   const it=folder.getFiles(), out=[];
-  while(it.hasNext()){const f=it.next();if(/^ege-.*\.json$/.test(f.getName()))out.push({id:f.getId(),name:f.getName(),createdAt:f.getDateCreated().toISOString()});}
+  while(it.hasNext()){const f=it.next();if(/^ege-.*\.json$/.test(f.getName())&&!f.getName().includes('-candidate-'))out.push({id:f.getId(),name:f.getName(),createdAt:f.getDateCreated().toISOString()});}
   return out.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
 }
 function restoreState_(folder,id) {
   const file=DriveApp.getFileById(id_(id)), parents=file.getParents();
   let allowed=false;while(parents.hasNext())if(parents.next().getId()===folder.getId())allowed=true;
-  if(!allowed||!/^ege-.*\.json$/.test(file.getName())||file.getSize()>10000000) fail_('Sicherung ungültig.');
+  if(!allowed||!/^ege-.*\.json$/.test(file.getName())||file.getName().includes('-candidate-')||file.getSize()>10000000) fail_('Sicherung ungültig.');
   const x=JSON.parse(file.getBlob().getDataAsString()); if(x.format!=='ege-golf-v1'||!x.state)fail_('Sicherungsformat ungültig.');
   const s=x.state;
   Object.keys(HEADERS).forEach(n=>{if(!Array.isArray(s[n])||s[n].some(r=>!Array.isArray(r)||r.length!==HEADERS[n].split(' ').length||r.some(v=>!['string','number','boolean'].includes(typeof v))))fail_('Sicherungsstruktur ungültig.');});
@@ -218,4 +218,67 @@ function testSetup() {
 }
 function testBackup() {
   locked_(()=>{const c=config_(),s=read_(db_(c)),f=DriveApp.getFolderById(c.folder);const id=snapshot_(f,s,'test');restoreState_(f,id);Logger.log('Backup erstellt und gelesen. Keine Daten geändert.');});
+}
+
+// Run only in the editor, before publishing. Uses one reserved fictitious round;
+// restores the original business state, retaining audit history and snapshots.
+function testRoundTrip() {
+  const c=config_();
+  const initial=handle_({action:'list'});
+  const id='integration-'+Utilities.getUuid();
+  const p=initial.players.filter(x=>x.active).slice(0,2);
+  if(p.length!==2) fail_('Zwei aktive Spieler erforderlich.');
+  const d={id,date:'2026-12-13',course:'TEST – Integration',mode:'brutto',players:p.map((x,i)=>({playerId:x.id,brutto:80+i,vorgabe:0})),specials:[]};
+  const expect=(condition,message)=>{if(!condition)fail_(message);};
+  const rejects=(fn)=>{try{fn();}catch(e){return true;}return false;};
+  expect(rejects(()=>handle_({action:'listBackups',adminPassword:c.password+'-wrong'})),'Admin-Schutz fehlgeschlagen.');
+  const backups=handle_({action:'listBackups',adminPassword:c.password});
+  expect(backups.ok,'Admin-Zugriff fehlgeschlagen.');
+  Logger.log('OK: Admin-Passwort falsch/richtig');
+  expect(rejects(()=>handle_({action:'saveDay',expectedRevision:initial.revision,day:{...d,players:[d.players[0],d.players[0]]}})),'Validierung fehlgeschlagen.');
+  Logger.log('OK: doppelte Spieler abgewiesen');
+  let created=handle_({action:'saveDay',expectedRevision:initial.revision,day:d});
+  let current=handle_({action:'list'});
+  expect(current.days.some(x=>x.id===id&&x.players[0].brutto===80),'Speichern fehlgeschlagen.');
+  expect(rejects(()=>handle_({action:'deleteDay',expectedRevision:initial.revision,id})),'Revisionsschutz fehlgeschlagen.');
+  Logger.log('OK: Speichern und Revisionsschutz');
+  d.players[0].brutto=85;
+  const edited=handle_({action:'saveDay',expectedRevision:created.revision,day:d});
+  current=handle_({action:'list'});
+  expect(current.days.some(x=>x.id===id&&x.players[0].brutto===85),'Bearbeiten fehlgeschlagen.');
+  const deleted=handle_({action:'deleteDay',expectedRevision:edited.revision,id});
+  expect(!handle_({action:'list'}).days.some(x=>x.id===id),'Löschen fehlgeschlagen.');
+  Logger.log('OK: Bearbeiten und Löschen');
+  const audit=read_(db_(c))['Änderungsprotokoll'];
+  const restoreId=audit.find(x=>Number(x[0])===edited.revision)[5];
+  const restored=handle_({action:'restoreBackup',expectedRevision:deleted.revision,backupId:restoreId,adminPassword:c.password});
+  expect(handle_({action:'list'}).days.some(x=>x.id===id&&x.players[0].brutto===85),'Wiederherstellung fehlgeschlagen.');
+  const originalId=audit.find(x=>Number(x[0])===created.revision)[4];
+  handle_({action:'restoreBackup',expectedRevision:restored.revision,backupId:originalId,adminPassword:c.password});
+  expect(!handle_({action:'list'}).days.some(x=>x.id===id),'Bereinigung fehlgeschlagen.');
+  Logger.log('OK: Wiederherstellung und Bereinigung. Test erfolgreich.');
+}
+// Explicit editor-only seed. Never callable via the public action dispatcher.
+function seedDemoData() {
+  const first=handle_({action:'list'});
+  if(first.days.length)fail_('Demo-Import nur bei leerer Datenbank.');
+  const c=config_();
+  locked_(()=>{
+    const db=db_(c),s=read_(db);
+    if(s.Spieltage.length)fail_('Demo-Import nur bei leerem Spieltagbestand.');
+    const ps=s.Spieler.filter(x=>x[2]===true).slice(0,4);
+    if(ps.length!==4)fail_('Vier aktive Spieler erforderlich.');
+    const next=JSON.parse(JSON.stringify(s)),rev=revision_(s)+1,now=new Date().toISOString();
+    for(let i=0;i<10;i++){
+      const n=i===2?2:i===4?3:4;
+      const d={id:'demo-'+i,date:'2026-'+String(3+Math.floor(i/2)).padStart(2,'0')+'-'+(i%2?'21':'07'),course:'Demo Golfclub',mode:i%3===0?'netto':'brutto',players:ps.slice(0,n).map((p,j)=>({playerId:p[0],brutto:80+(i*7+j*11)%24,vorgabe:10+j*3,birdie:(i+j)%3===0?1:0,vierputt:(i+j)%5===0?1:0})),specials:n===2?[]:[{name:'Nearest to the Pin',winner:ps[i%3][0]},{name:'Longest Drive',winner:ps[(i+1)%3][0]}]};
+      const x=dayRows_(next,d,null,rev,now);next.Spieltage.push(x.day);next.Ergebnisse.push(...x.results);
+    }
+    setSetting_(next,'revision',rev);
+    const folder=DriveApp.getFolderById(c.folder),before=snapshot_(folder,s,'before'),after=snapshot_(folder,next,'candidate');
+    next['Änderungsprotokoll'].push([rev,now,'seedDemoData','',before,after,'committed']);
+    write_(db,next);
+    const f=DriveApp.getFileById(after);f.setName(f.getName().replace('-candidate-','-after-'));
+    Logger.log('10 Demo-Spieltage dauerhaft gespeichert.');
+  });
 }
