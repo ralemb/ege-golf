@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.23';
+const APP_VERSION = '0.2.24';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -66,7 +66,7 @@ function viewStandings() {
   const players = st.filter(s => s.games > 0);
   const per = {}; days.forEach(d => computeDay(d).forEach(r => per[d.id + '|' + r.name] = r));
   h += `<div class="card"><h2>Punkte je Spieltag</h2><div class="scroll"><table><thead><tr><th class="l">Spieltag</th>${players.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>`;
-  days.forEach((d, i) => {
+  days.map((d,i)=>({d,i})).reverse().forEach(({d,i}) => {
     h += `<tr><td class="l"><b>${i + 1}.</b> ${fmtDate(d.date)}<span class="cell-sub">${d.players.length}er · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}</span></td>`;
     players.forEach(p => {
       const r = per[d.id + '|' + p.name];
@@ -88,14 +88,14 @@ function viewDays() {
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
-    const rows = computeDay(d).sort((a, b) => b.total - a.total || a.place - b.place || a.name.localeCompare(b.name));
+    const rows = computeDay(d).sort((a, b) => a.net - b.net || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
     return `<div class="card match-day-card">
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
       <div class="day-results">
-        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayResultExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}"><span class="day-extra-special">${fmt(r.placePts)}${r.specialPts?signed(r.specialPts):''}</span>${r.bonus?'<span class="day-extra-positive">'+signed(r.bonus)+'</span>':''}${r.malus?'<span class="day-extra-negative">'+signed(r.malus)+'</span>':''}</small></div></div>`).join('')}
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">${d.mode==='netto'?esc(r.brutto)+' · Vorg. '+fmt(num(r.vorgabe))+' · <strong>Netto '+fmt(r.net)+'</strong>':'<strong>'+esc(r.brutto)+'</strong>'}</div>${dayResultExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.dayPts)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Immer zählende Zusatzpunkte" aria-label="${esc('Immer zählende Zusatzpunkte '+signed(r.alwaysPts))}">${r.alwaysPts?'<span class="'+(r.alwaysPts>0?'day-extra-positive':'day-extra-negative')+'">'+signed(r.alwaysPts)+'</span>':''}</small></div></div>`).join('')}
       </div>
       <div class="day-quiet-actions"><button type="button" class="day-quiet-edit" data-edit="${esc(d.id)}">Bearbeiten</button><button type="button" class="day-quiet-delete" data-del="${esc(d.id)}">Löschen</button></div>
     </div>`;
