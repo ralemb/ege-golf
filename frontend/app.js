@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.24';
+const APP_VERSION = '0.2.25';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -87,6 +87,7 @@ function viewStandings() {
 function viewDays() {
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
+  const countedByPlayer = new Map(standings(state.season).map(p=>[p.name,p.counted]));
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
     const rows = computeDay(d).sort((a, b) => a.net - b.net || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
@@ -95,7 +96,7 @@ function viewDays() {
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
       <div class="day-results">
-        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">${d.mode==='netto'?esc(r.brutto)+' · Vorg. '+fmt(num(r.vorgabe))+' · <strong>Netto '+fmt(r.net)+'</strong>':'<strong>'+esc(r.brutto)+'</strong>'}</div>${dayResultExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.dayPts)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Immer zählende Zusatzpunkte" aria-label="${esc('Immer zählende Zusatzpunkte '+signed(r.alwaysPts))}">${r.alwaysPts?'<span class="'+(r.alwaysPts>0?'day-extra-positive':'day-extra-negative')+'">'+signed(r.alwaysPts)+'</span>':''}</small></div></div>`).join('')}
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">${d.mode==='netto'?esc(r.brutto)+' · Vorg. '+fmt(num(r.vorgabe))+' · <strong>Netto '+fmt(r.net)+'</strong>':'<strong>'+esc(r.brutto)+'</strong>'}</div>${dayResultExtras(r,sp)}</div><div class="day-total"><strong class="${countedByPlayer.get(r.name)?.has(d.id)?'':'day-points-struck'}">${fmt(r.dayPts)}</strong><span>${countedByPlayer.get(r.name)?.has(d.id)?'Punkte':'Streichergebnis'}</span><small class="day-point-breakdown" title="Immer zählende Zusatzpunkte" aria-label="${esc('Immer zählende Zusatzpunkte '+signed(r.alwaysPts))}">${r.alwaysPts?'<span class="'+(r.alwaysPts>0?'day-extra-positive':'day-extra-negative')+'">'+signed(r.alwaysPts)+'</span>':''}</small></div></div>`).join('')}
       </div>
       <div class="day-quiet-actions"><button type="button" class="day-quiet-edit" data-edit="${esc(d.id)}">Bearbeiten</button><button type="button" class="day-quiet-delete" data-del="${esc(d.id)}">Löschen</button></div>
     </div>`;
