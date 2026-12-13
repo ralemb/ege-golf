@@ -145,3 +145,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .day-extra-positive{color:#287747}.day-extra-negative{color:#bd5147}.day-extras{white-space:normal}
 
 .day-point-breakdown{display:block;color:#858581;font-size:10px;font-weight:400;margin-top:3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.day-extra-special,.day-total .day-point-breakdown .day-extra-special{color:var(--green)}
+.day-total .day-point-breakdown .day-extra-positive{color:#287747}
+.day-total .day-point-breakdown .day-extra-negative{color:#bd5147}
