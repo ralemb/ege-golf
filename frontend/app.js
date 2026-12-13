@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.18';
+const APP_VERSION = '0.2.19';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -108,15 +108,15 @@ function viewDays() {
   }).join('');
 }
 function dayMobileExtras(r,sp){
-  const positive=[],negative=[],neutral=[];
+  const special=[],positive=[],negative=[],neutral=[];
   for(const x of CONFIG.EXTRAS.filter(x=>num(r[x.key]))){
     const label=esc(num(r[x.key])+'× '+x.short);
     (x.pts>0?positive:x.pts<0?negative:neutral).push(label);
   }
   for(const x of sp.filter(x=>x.winner===r.name)){
-    positive.push(esc(/nearest/i.test(x.name)?'Nearest':/longest/i.test(x.name)?'Longest':x.name||'Sonderwertung'));
+    special.push(esc(/nearest/i.test(x.name)?'Nearest':/longest/i.test(x.name)?'Longest':x.name||'Sonderwertung'));
   }
-  return [[positive,'day-extra-positive'],[negative,'day-extra-negative'],[neutral,'muted']].filter(([items])=>items.length).map(([items,cls])=>`<span class="cell-sub day-extras ${cls}">${items.join(' · ')}</span>`).join('');
+  return [[special,'day-extra-positive'],[positive,'day-extra-positive'],[negative,'day-extra-negative'],[neutral,'muted']].filter(([items])=>items.length).map(([items,cls])=>`<span class="cell-sub day-extras ${cls}">${items.join(' · ')}</span>`).join('');
 }
 function extrasText(r) {
   const parts = CONFIG.EXTRAS.filter(x => num(r[x.key])).map(x => `<span class="${x.pts>0?'day-extra-positive':x.pts<0?'day-extra-negative':'muted'}">${esc(num(r[x.key])+'× '+x.short)}</span>`);
