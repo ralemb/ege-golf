@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.20';
+const APP_VERSION = '0.2.21';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -93,7 +93,7 @@ function viewDays() {
     return `<div class="card">
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
-        <div class="actions"><button class="btn small ghost" data-edit="${esc(d.id)}">Bearbeiten</button><button class="btn small danger" data-del="${esc(d.id)}">Löschen</button></div></div>
+        </div>
       <div class="scroll day-desktop" style="margin-top:10px"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>Brutto</th>${d.mode === 'netto' ? '<th>Vorg.</th><th>Netto</th>' : ''}<th>Platzierung</th>${d.players.length >= 3 ? '<th>Nearest/Longest</th>' : ''}<th>Bonus</th><th>Malus</th></tr></thead><tbody>
       ${rows.map((r,i) => `<tr><td><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span></td><td class="l"><b>${esc(r.name)}</b>${extrasText(r)}</td><td class="total">${fmt(r.total)}</td>
         <td>${esc(r.brutto)}</td>${d.mode === 'netto' ? `<td>${fmt(num(r.vorgabe))}</td><td>${fmt(r.net)}</td>` : ''}
@@ -104,6 +104,7 @@ function viewDays() {
         ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${rows.findIndex(x=>x.total===r.total)+1}">${rows.findIndex(x=>x.total===r.total)+1}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes"><strong>${esc(r.brutto)}</strong>${d.mode==='netto'?' · Vorg. '+fmt(num(r.vorgabe))+' · Netto '+fmt(r.net):''}</div>${dayMobileExtras(r,sp)}</div><div class="day-total"><strong>${fmt(r.total)}</strong><span>Punkte</span><small class="day-point-breakdown" title="Platzierung, Nearest/Longest, Bonus und Malus" aria-label="${esc('Platzierung '+fmt(r.placePts)+', Nearest/Longest '+fmt(r.specialPts)+', Bonus '+fmt(r.bonus)+', Malus '+fmt(r.malus))}"><span class="day-extra-special">${fmt(r.placePts)}${r.specialPts?signed(r.specialPts):''}</span>${r.bonus?'<span class="day-extra-positive">'+signed(r.bonus)+'</span>':''}${r.malus?'<span class="day-extra-negative">'+signed(r.malus)+'</span>':''}</small></div></div>`).join('')}
       </div>
       ${sp.length ? `<p class="legend day-desktop">${sp.map(s => `<b>${esc(s.name || 'Nearest/Longest')}:</b> ${esc(s.winner || 'keiner')}`).join(' · ')}</p>` : ''}
+      <div class="day-quiet-actions"><button type="button" class="day-quiet-edit" data-edit="${esc(d.id)}">Bearbeiten</button><button type="button" class="day-quiet-delete" data-del="${esc(d.id)}">Löschen</button></div>
     </div>`;
   }).join('');
 }
