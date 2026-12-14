@@ -544,3 +544,29 @@ function playoffMigrationCommit(){
   const result={ok:true,revision:nr,warning};Logger.log(JSON.stringify(result));return result;
  });
 }
+
+/* Editor-only 2027 bonus/malus adjustment; existing raw scores are untouched. */
+function applyReducedExtras_(old){
+ if(setting_(old,'schema_version')!=='4'||setting_(old,'aktive_regelversion')!=='v1'||old.Spieltage.some(r=>r[5]!=='v1'))fail_('Regeln: unerwartete Regelversion.');
+ const next=JSON.parse(JSON.stringify(old)),rules=rules_(next,'v1');
+ rules.extras={birdie:1,eagle:5,ass:5,lady:-1,vierputt:-1,strafe:-1,zehner:-1};
+ const checked=validateRules_(rules);
+ next.Regeln.find(r=>r[0]==='v1'&&r[1]==='extras')[2]=JSON.stringify(checked.extras);
+ return next;
+}
+function updateReducedExtras(){
+ return locked_(()=>{
+  const c=config_(),db=db_(c),old=read_(db),next=applyReducedExtras_(old);
+  const desired=rules_(next,'v1').extras, matches=s=>Object.keys(desired).every(k=>rules_(s,'v1').extras[k]===desired[k]);
+  if(matches(old))return {ok:true,unchanged:true,revision:revision_(old)};
+  const nr=revision_(old)+1,now=new Date().toISOString();
+  setSetting_(next,'revision',nr);
+  const folder=DriveApp.getFolderById(c.folder),before=snapshot_(folder,old,'before'),after=snapshot_(folder,next,'candidate');
+  next['Änderungsprotokoll'].push([nr,now,'updateReducedExtras','',before,after,'committed']);
+  write_(db,next);
+  let warning='';
+  try{const f=DriveApp.getFileById(after);f.setName(f.getName().replace('-candidate-','-after-'));}catch(e){warning='Backup-Markierung prüfen.';}
+  const actual=read_(db);if(!matches(actual)||revision_(actual)!==nr)fail_('Regeln: Kontrolle fehlgeschlagen.');
+  const result={ok:true,revision:nr,warning};Logger.log(JSON.stringify(result));return result;
+ });
+}
