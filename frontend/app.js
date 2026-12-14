@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.44';
+const APP_VERSION = '0.2.45';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -55,7 +55,7 @@ function viewStandings() {
   const days = seasonDays(state.season);
   if (!days.length) return `<div class="card empty">Für ${esc(state.season)} gibt es noch keine Spieltage.<br><br><button class="btn" data-open-entry="true">Ersten Spieltag eintragen</button></div>`;
   let h = `<div class="card"><h2>Gesamtwertung ${esc(state.season)}</h2><div class="scroll"><table class="standings-table">
-    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span title="Spieltagspunkte der besten Runden">Runden<br>(${CONFIG.BEST_N})</span></th><th title="Bonus und Malus">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Nearest/Longest</th>' : ''}</tr></thead><tbody>`;
+    <thead><tr><th>#</th><th class="l">Spieler</th><th>Gesamt</th><th>Spiele</th><th>Siege</th><th><span title="Spieltagspunkte der besten Runden">Best ${CONFIG.BEST_N}</span></th><th title="Bonus und Malus">+/−</th>${CONFIG.SPECIALS_ALWAYS_COUNT ? '<th>Nearest/Longest</th>' : ''}</tr></thead><tbody>`;
   st.forEach((s, i) => {
     const rank = i > 0 && st[i - 1].total === s.total ? '' : i + 1;
     h += `<tr class="${[i === 0 && s.games ? 'lead' : '', i === 2 ? 'dinner-cut' : ''].filter(Boolean).join(' ')}"><td>${rank ? `<span class="rank r${rank}">${rank}</span>` : ''}</td>
