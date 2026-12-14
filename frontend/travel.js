@@ -4,7 +4,7 @@ function currentTrip(){return remoteTrips.find(t=>t.season===state.season);}
 function travelPlayerName(id){return remotePlayers.find(p=>p.id===id)?.name||id;}
 function travelReadOnly(){return state.loading||state.fetching||state.mutating||remoteRevision===null;}
 function travelNewDraft(t){
- return t?JSON.parse(JSON.stringify(t)):{id:newId(),season:state.season,ready:false,players:remotePlayers.filter(p=>p.active).slice(0,4).map(p=>({playerId:p.id,hcpi:null})),rounds:Array.from({length:4},(_,i)=>({id:newId(),courseId:String(state.season)==='2027'&&remoteCourses.some(c=>c.id===TRAVEL_2027_PROPOSAL[i].id&&travelCourse(c))?TRAVEL_2027_PROPOSAL[i].id:'',date:String(state.season)==='2027'?TRAVEL_2027_PROPOSAL[i].date:state.season+'-01-01'}))};
+ return t?JSON.parse(JSON.stringify(t)):{id:newId(),season:state.season,name:'',ready:false,players:remotePlayers.filter(p=>p.active).slice(0,4).map(p=>({playerId:p.id,hcpi:null})),rounds:Array.from({length:4},()=>({id:newId(),courseId:'',date:''}))};
 }
 function travelCupTable(title,rows,key,winner,trip,calc){
  return `<div class="card"><h2>${title}</h2><div class="scroll"><table><thead><tr><th class="l">Spieler</th>${trip.rounds.map((_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th>Ges.</th></tr></thead><tbody>${rows.map(p=>`<tr class="${p.playerId===winner?'lead':''}"><td class="l"><b>${esc(p.name)}</b>${p.playerId===winner?' <span title="Pokalsieger">🏆</span>':''}${calc.finished&&!p.eligible?'<span class="cell-sub">nicht pokalberechtigt</span>':''}${key==='netto'&&p.playerId===calc.grossWinner?'<span class="cell-sub">Brutto-Pokalsieger</span>':''}</td>${p.scores.map(s=>'<td>'+ (s?fmt(s[key]):'–')+'</td>').join('')}<td class="total">${p[key]===null?'–':fmt(p[key])}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -12,35 +12,32 @@ function travelCupTable(title,rows,key,winner,trip,calc){
 function travelPlanHtml(t){
  const draft=travelDraft, locked=t&&state.days.some(d=>d.tripId===t.id);
  const players=remotePlayers.filter(p=>p.active||draft.players.some(q=>q.playerId===p.id));
- return `<div class="card"><h2>Reise vorbereiten</h2><p class="muted">Vorläufig speichern ist ohne HCPI möglich. Vor der ersten Runde aktuelle Ratings und HCPI bestätigen.</p><label class="f"><span><input type="checkbox" id="trip_ready" style="width:auto;min-height:0" ${draft.ready!==false?'checked':''} ${locked?'disabled':''}> Ratings und Reise-HCPI verbindlich freigeben</span></label><p class="muted">Bei Freigabe werden die aktuellen Platzdaten übernommen. Nach der ersten Runde bleiben Teilnehmer und HCPI fest.</p>
+ return `<div class="card"><h2>Reise vorbereiten</h2><label class="f">Reisename<input id="trip_name" maxlength="80" placeholder="z. B. Dänemark" value="${esc(draft.name||'')}"></label><p class="muted">Vorläufig speichern ist ohne HCPI möglich. Vor der ersten Runde aktuelle Ratings und HCPI bestätigen.</p><label class="f"><span><input type="checkbox" id="trip_ready" style="width:auto;min-height:0" ${draft.ready!==false?'checked':''} ${locked?'disabled':''}> Ratings und Reise-HCPI verbindlich freigeben</span></label><p class="muted">Bei Freigabe werden die aktuellen Platzdaten übernommen. Nach der ersten Runde bleiben Teilnehmer und HCPI fest.</p>
  ${players.map(p=>{const x=draft.players.find(q=>q.playerId===p.id);return `<div class="hcp-edit-row"><label><input type="checkbox" data-trip-player="${esc(p.id)}" ${x?'checked':''} ${locked?'disabled':''}> ${esc(p.name)}</label><input aria-label="Reise-HCPI ${esc(p.name)}" data-trip-hcpi="${esc(p.id)}" inputmode="decimal" value="${x?.hcpi==null?'':esc(x.hcpi)}" ${!x||locked?'disabled':''}></div>`;}).join('')}
  ${draft.rounds.map((r,i)=>{const used=t&&state.days.some(d=>d.tripId===t.id&&d.tripRoundId===r.id);const cs=used?r.courseSnapshot:remoteCourses.find(c=>c.id===r.courseId)||r.courseSnapshot;return `<div class="pcard"><b>Runde ${i+1} · 18 Loch</b><label class="f">Datum<input type="date" data-trip-date="${i}" value="${esc(r.date)}" ${used?'disabled':''}></label><label class="f">Golfplatz<select data-trip-course="${i}" ${used?'disabled':''}><option value="">Bitte auswählen</option>${remoteCourses.filter(c=>c.holes===18&&(travelCourse(c)||c.id===r.courseId)).map(c=>`<option value="${esc(c.id)}" ${c.id===r.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('')}</select></label>${cs?`<p class="muted">Par ${cs.par} · CR ${fmt(cs.cr)} · Slope ${cs.slope}</p>`:''}${!used?`<div class="row"><button class="btn small ghost" data-trip-move="${i}" data-direction="-1" ${i===0||t&&state.days.some(d=>d.tripId===t.id&&d.tripRoundId===draft.rounds[i-1]?.id)?'disabled':''}>↑</button><button class="btn small ghost" data-trip-move="${i}" data-direction="1" ${i===draft.rounds.length-1||t&&state.days.some(d=>d.tripId===t.id&&d.tripRoundId===draft.rounds[i+1]?.id)?'disabled':''}>↓</button><button class="btn small ghost" data-trip-remove="${i}">Runde entfernen</button></div>`:''}</div>`;}).join('')}
  ${!locked?'<button class="btn ghost" id="trip_copy_hcpi">Aktuelle HCPI übernehmen</button> ':''}<button class="btn ghost" id="trip_add_round">Runde hinzufügen</button><label class="f">Admin-Passwort<input type="password" id="trip_pw" autocomplete="off"></label><button class="btn" id="trip_save_plan">Reiseplanung speichern</button> <button class="btn ghost" id="trip_cancel_plan">Abbrechen</button><div id="trip_message" role="status"></div></div>`;
 }
-// Display-only proposal: no scores, no frozen HCPI, no automatic database writes.
-const TRAVEL_2027_PROPOSAL=[
- {date:'2027-05-27',id:'dk-sonderborg-58',name:'Sønderborg Golfklub',tee:'58',par:72,cr:71.1,slope:127},
- {date:'2027-05-28',id:'dk-aero-gelb',name:'Ærø Golfklub',tee:'Gelb',par:72,cr:71.2,slope:129},
- {date:'2027-05-29',id:'dk-aabenraa-gelb',name:'Aabenraa Golfklub',tee:'Gelb',par:71,cr:70.9,slope:125},
- {date:'2027-05-30',id:'dk-benniksgaard-55',name:'Benniksgaard Golf Club',tee:'55',par:72,cr:70.7,slope:126}
+// One-time course master data import only; no trip is created.
+const TRAVEL_2027_COURSES=[
+ {id:'dk-sonderborg-58',name:'Sønderborg Golfklub',tee:'58',par:72,cr:71.1,slope:127},
+ {id:'dk-aero-gelb',name:'Ærø Golfklub',tee:'Gelb',par:72,cr:71.2,slope:129},
+ {id:'dk-aabenraa-gelb',name:'Aabenraa Golfklub',tee:'Gelb',par:71,cr:70.9,slope:125},
+ {id:'dk-benniksgaard-55',name:'Benniksgaard Golf Club',tee:'55',par:72,cr:70.7,slope:126}
 ];
 function travelHeroHtml(t){
- const season=String(state.season),proposal=season==='2027'&&!t?TRAVEL_2027_PROPOSAL:[],count=t?t.rounds.length:proposal.length;
- const title=season==='2027'?'Dänemark':'EGE-Reise';
+ const season=String(state.season),count=t?t.rounds.length:0;
+ const title=t?.name||'EGE-Reise';
  const entries=HISTORICAL_TRIPS.map(x=>({season:x.season,gross:x.grossWinner,net:x.netWinner}));
  for(const x of remoteTrips.filter(x=>Number(x.season)>=2027&&Number(x.season)<Number(season))){const c=travelStandings(x,state.days);if(c.finished)entries.push({season:x.season,gross:c.grossWinner?travelPlayerName(c.grossWinner):null,net:c.netWinner?travelPlayerName(c.netWinner):null});}
  entries.sort((a,b)=>Number(b.season)-Number(a.season));
  const holders=season==='2026'?'':`<div class="card hall-section travel-defenders"><h2>Titelverteidiger</h2><div class="hall-trip-winners"><div class="hall-gold"><small>Brutto-Wanderpokal</small><strong>${esc(entries.find(e=>e.gross)?.gross||'–')}</strong></div><div class="hall-silver"><small>Netto-Wanderpokal</small><strong>${esc(entries.find(e=>e.net)?.net||'–')}</strong></div></div></div>`;
  return `<div class="card major-hero"><div class="major-eyebrow">EGE MAJOR · ${esc(season)}</div><h2>${esc(title)}</h2><p>Brutto- &amp; Netto-Wanderpokal</p><div class="major-metrics"><div><b>${count||'–'}</b><small>Runden</small></div><div><b>${count?count*18:'–'}</b><small>Loch</small></div><div><b>×1,5</b><small>Platzpunkte</small></div></div></div>${holders}`;
 }
-function travelProposalHtml(){
- return `<div class="card hall-section major-plan"><h2>Turnierplan 2027</h2><p class="major-plan-note">Vorläufige Planung · Ratings noch nicht für 2027 bestätigt. 29./30. Mai vorläufig angenommen.</p>${TRAVEL_2027_PROPOSAL.map((r,i)=>`<div class="major-round"><span class="major-round-number ${i===3?'major-final':''}">R${i+1}</span><div><small>${fmtDate(r.date)} · ${i===3?'Finalrunde':'Turnierrunde'}</small><b>${esc(r.name)}</b><small>Herren ${esc(r.tee)} · Par ${r.par} · CR ${fmt(r.cr)} · Slope ${r.slope}</small></div></div>`).join('')}<p class="muted">Die Vorschau speichert keine Spielvorgaben. Reiseplätze und HCPI werden vor der verbindlichen Reiseplanung im Adminbereich bestätigt.</p></div>`;
-}
 function viewTravel(){
  if(!remoteTravelEnabled)return '<div class="card"><h2>EGE-Reise</h2><p>Die Reisefunktion ist vorbereitet. Die gemeinsame Datenbank muss noch freigeschaltet werden.</p></div>';
  const t=currentTrip(),ro=travelReadOnly(),disabled=ro?'disabled':'';
- let h=travelHeroHtml(t);if(!t&&String(state.season)==='2027')h+=travelProposalHtml();
- if(!t)return h+(String(state.season)==='2027'?'':'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>');
+ let h=travelHeroHtml(t);
+ if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>';
  const calc=travelStandings(t,state.days);
  if(t.ready===false)h+='<div class="card major-plan-note"><b>Vorläufig gespeichert</b><br>Ergebniserfassung erst nach verbindlicher Freigabe von Ratings und HCPI.</div>';
  h+=`<div class="card"><b>${calc.completed} von ${calc.planned} Runden · ${calc.planned*18} Loch</b><progress style="width:100%" value="${calc.completed}" max="${calc.planned}"></progress><p class="muted">Nur vollständige Teilnehmer sind am Ende pokalberechtigt. Brutto-Pokal hat Vorrang.</p></div>`;
@@ -73,17 +70,18 @@ function bindTravel(admin=false){
  if(travelReadOnly())return;
  const t=currentTrip(),bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
  bind('trip_edit_plan',()=>{travelDraft=travelNewDraft(t);render();});
+ const nameInput=document.getElementById('trip_name');if(nameInput)nameInput.oninput=()=>{travelDraft.name=nameInput.value;};
  const readyBox=document.getElementById('trip_ready');if(readyBox)readyBox.onchange=()=>{travelDraft.ready=readyBox.checked;};
  bind('trip_copy_hcpi',()=>{travelDraft.players.forEach(p=>p.hcpi=remotePlayers.find(x=>x.id===p.playerId)?.hcpi??null);render();});
  document.querySelectorAll('[data-trip-move]').forEach(el=>el.onclick=()=>{const i=+el.dataset.tripMove,j=i+Number(el.dataset.direction),a=travelDraft.rounds;if(j<0||j>=a.length)return;const used=r=>t&&state.days.some(d=>d.tripId===t.id&&d.tripRoundId===r.id);if(used(a[i])||used(a[j]))return;[a[i],a[j]]=[a[j],a[i]];render();});
  bind('trip_cancel_plan',()=>{travelDraft=null;render();});
- bind('trip_add_round',()=>{if(travelDraft.rounds.length<20){travelDraft.rounds.push({id:newId(),courseId:'',date:state.season+'-01-01'});render();}});
+ bind('trip_add_round',()=>{if(travelDraft.rounds.length<20){travelDraft.rounds.push({id:newId(),courseId:'',date:''});render();}});
  document.querySelectorAll('[data-trip-player]').forEach(el=>el.onchange=()=>{const id=el.dataset.tripPlayer;if(el.checked){if(travelDraft.players.length>=4){el.checked=false;return;}travelDraft.players.push({playerId:id,hcpi:remotePlayers.find(p=>p.id===id)?.hcpi??null});}else travelDraft.players=travelDraft.players.filter(p=>p.playerId!==id);render();});
  document.querySelectorAll('[data-trip-hcpi]').forEach(el=>el.oninput=()=>{const p=travelDraft.players.find(p=>p.playerId===el.dataset.tripHcpi);if(p)p.hcpi=el.value.trim()===''?null:Number(el.value.replace(',','.'));});
  document.querySelectorAll('[data-trip-date]').forEach(el=>el.oninput=()=>travelDraft.rounds[+el.dataset.tripDate].date=el.value);
  document.querySelectorAll('[data-trip-course]').forEach(el=>el.onchange=()=>{const r=travelDraft.rounds[+el.dataset.tripCourse];r.courseId=el.value;delete r.courseSnapshot;render();});
  document.querySelectorAll('[data-trip-remove]').forEach(el=>el.onclick=()=>{if(travelDraft.rounds.length>1){travelDraft.rounds.splice(+el.dataset.tripRemove,1);render();}});
- bind('trip_save_plan',()=>{const pw=$('#trip_pw').value;$('#trip_pw').value='';const d=travelDraft;if(!pw||d.players.length<2||d.players.some(p=>p.hcpi===null?d.ready!==false:(!Number.isFinite(p.hcpi)||Math.abs(p.hcpi)>54||Math.abs(p.hcpi*10-Math.round(p.hcpi*10))>1e-8))||d.rounds.some(r=>!r.courseId||!r.date.startsWith(d.season+'-'))||new Set(d.rounds.map(r=>r.courseId)).size!==d.rounds.length){$('#trip_message').textContent='Bitte Admin-Passwort, gültige HCPI, unterschiedliche Plätze und Daten der Saison angeben.';return;}if(d.ready!==false&&!confirm('Aktuelle Ratings und Reise-HCPI verbindlich bestätigen?'))return;travelMutate({action:'saveTrip',trip:{...d,refreshRatings:true},adminPassword:pw});});
+ bind('trip_save_plan',()=>{const pw=$('#trip_pw').value;$('#trip_pw').value='';const d=travelDraft;if(!pw||!d.name?.trim()||d.players.length<2||d.players.some(p=>p.hcpi===null?d.ready!==false:(!Number.isFinite(p.hcpi)||Math.abs(p.hcpi)>54||Math.abs(p.hcpi*10-Math.round(p.hcpi*10))>1e-8))||d.rounds.some(r=>!r.courseId||!r.date.startsWith(d.season+'-'))||new Set(d.rounds.map(r=>r.courseId)).size!==d.rounds.length){$('#trip_message').textContent='Bitte Reisename, Admin-Passwort, gültige HCPI (bei Freigabe), unterschiedliche Plätze und Daten der Saison angeben.';return;}if(d.ready!==false&&!confirm('Aktuelle Ratings und Reise-HCPI verbindlich bestätigen?'))return;travelMutate({action:'saveTrip',trip:{...d,refreshRatings:true},adminPassword:pw});});
  document.querySelectorAll('[data-trip-round]').forEach(el=>el.onclick=()=>travelStartRound(t,t.rounds.find(r=>r.id===el.dataset.tripRound)));
  document.querySelectorAll('[data-trip-cup]').forEach(el=>el.onclick=()=>{const gross=el.dataset.tripCupType==='gross';if(confirm('Pokal-Stechgewinner bestätigen?'))travelMutate({action:'travelPlayoffs',tripId:t.id,grossPlayoffWinnerId:gross?el.dataset.tripCup:t.grossPlayoffWinnerId,netPlayoffWinnerId:gross?null:el.dataset.tripCup});});
  bindDays();
