@@ -171,3 +171,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 @media(min-width:601px) and (max-width:760px){#nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .day-total strong.day-points-struck{color:#858581;text-decoration:line-through;text-decoration-thickness:2px}
+
+/* Shared mobile-first handicap and course administration. */
+.hcp-edit-row{display:grid;grid-template-columns:minmax(0,1fr) 78px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hcp-edit-row input{text-align:center;min-width:0}
+.course-summary{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.course-summary .muted{margin-top:4px}
+.course-admin{margin-top:12px}.course-admin summary{cursor:pointer;color:var(--green);padding:10px 0;font-weight:600}.course-admin .pcard{margin-top:10px}.course-admin .grid{margin:8px 0}.course-check{display:flex;align-items:center;gap:8px;min-height:44px}.course-check input{width:20px;min-height:20px;height:20px}.course-admin #course_save{margin-top:10px}
+@media(min-width:601px){.hcp-edit-row{grid-template-columns:minmax(0,1fr) 110px auto;gap:16px}}
