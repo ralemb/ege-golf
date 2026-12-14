@@ -17,19 +17,38 @@ function travelPlanHtml(t){
  ${draft.rounds.map((r,i)=>{const used=t&&state.days.some(d=>d.tripId===t.id&&d.tripRoundId===r.id);const cs=r.courseSnapshot?.id===r.courseId?r.courseSnapshot:remoteCourses.find(c=>c.id===r.courseId);return `<div class="pcard"><b>Runde ${i+1} · 18 Loch</b><label class="f">Datum<input type="date" data-trip-date="${i}" value="${esc(r.date)}" ${used?'disabled':''}></label><label class="f">Golfplatz<select data-trip-course="${i}" ${used?'disabled':''}><option value="">Bitte auswählen</option>${remoteCourses.filter(c=>c.holes===18&&(travelCourse(c)||c.id===r.courseId)).map(c=>`<option value="${esc(c.id)}" ${c.id===r.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('')}</select></label>${cs?`<p class="muted">Par ${cs.par} · CR ${fmt(cs.cr)} · Slope ${cs.slope}</p>`:''}${!used?'<button class="btn small ghost" data-trip-remove="'+i+'">Runde entfernen</button>':''}</div>`;}).join('')}
  <button class="btn ghost" id="trip_add_round">Runde hinzufügen</button><label class="f">Admin-Passwort<input type="password" id="trip_pw" autocomplete="off"></label><button class="btn" id="trip_save_plan">Reiseplanung speichern</button> <button class="btn ghost" id="trip_cancel_plan">Abbrechen</button><div id="trip_message" role="status"></div></div>`;
 }
+// Display-only proposal: no scores, no frozen HCPI, no automatic database writes.
+const TRAVEL_2027_PROPOSAL=[
+ {date:'2027-05-27',name:'Sønderborg Golfklub',tee:'58',par:72,cr:71.1,slope:127},
+ {date:'2027-05-28',name:'Ærø Golfklub',tee:'Gelb',par:72,cr:71.2,slope:129},
+ {date:'2027-05-29',name:'Aabenraa Golfklub',tee:'Gelb',par:71,cr:70.9,slope:125},
+ {date:'2027-05-30',name:'Benniksgaard Golf Club',tee:'55',par:72,cr:70.7,slope:126}
+];
+function travelHeroHtml(t){
+ const season=String(state.season),proposal=season==='2027'&&!t?TRAVEL_2027_PROPOSAL:[],count=t?t.rounds.length:proposal.length;
+ const title=season==='2027'?'Dänemark':'EGE-Reise';
+ const entries=HISTORICAL_TRIPS.map(x=>({season:x.season,gross:x.grossWinner,net:x.netWinner}));
+ for(const x of remoteTrips.filter(x=>Number(x.season)>=2027&&Number(x.season)<Number(season))){const c=travelStandings(x,state.days);if(c.finished)entries.push({season:x.season,gross:c.grossWinner?travelPlayerName(c.grossWinner):null,net:c.netWinner?travelPlayerName(c.netWinner):null});}
+ entries.sort((a,b)=>Number(b.season)-Number(a.season));
+ const holders=season==='2026'?'':`<div class="card hall-section travel-defenders"><h2>Titelverteidiger</h2><div class="hall-trip-winners"><div class="hall-gold"><small>Brutto-Wanderpokal</small><strong>${esc(entries.find(e=>e.gross)?.gross||'–')}</strong></div><div class="hall-silver"><small>Netto-Wanderpokal</small><strong>${esc(entries.find(e=>e.net)?.net||'–')}</strong></div></div></div>`;
+ return `<div class="card major-hero"><div class="major-eyebrow">EGE MAJOR · ${esc(season)}</div><h2>${esc(title)}</h2><p>Brutto- &amp; Netto-Wanderpokal</p><div class="major-metrics"><div><b>${count||'–'}</b><small>Runden</small></div><div><b>${count?count*18:'–'}</b><small>Loch</small></div><div><b>×1,5</b><small>Platzpunkte</small></div></div></div>${holders}`;
+}
+function travelProposalHtml(){
+ return `<div class="card hall-section major-plan"><h2>Turnierplan 2027</h2><p class="major-plan-note">Vorläufige Planung · Ratings noch nicht für 2027 bestätigt. 29./30. Mai vorläufig angenommen.</p>${TRAVEL_2027_PROPOSAL.map((r,i)=>`<div class="major-round"><span class="major-round-number ${i===3?'major-final':''}">R${i+1}</span><div><small>${fmtDate(r.date)} · ${i===3?'Finalrunde':'Turnierrunde'}</small><b>${esc(r.name)}</b><small>Herren ${esc(r.tee)} · Par ${r.par} · CR ${fmt(r.cr)} · Slope ${r.slope}</small></div></div>`).join('')}<p class="muted">Die Vorschau speichert keine Spielvorgaben. Reiseplätze und HCPI werden vor der verbindlichen Reiseplanung im Adminbereich bestätigt.</p></div>`;
+}
 function viewTravel(){
  if(!remoteTravelEnabled)return '<div class="card"><h2>EGE-Reise</h2><p>Die Reisefunktion ist vorbereitet. Die gemeinsame Datenbank muss noch freigeschaltet werden.</p></div>';
  const t=currentTrip(),ro=travelReadOnly(),disabled=ro?'disabled':'';
- let h=`<div class="card travel-hero"><h2>🏆 EGE-Reise ${esc(state.season)}</h2><p>Brutto- und Netto-Pokal · Major × 1,5</p></div>`;
+ let h=travelHeroHtml(t);if(!t&&String(state.season)==='2027')h+=travelProposalHtml();
  if(travelDraft?.season===state.season&&!ro)h+=travelPlanHtml(t);
  else h+=`<div class="card"><button class="btn ghost" id="trip_edit_plan" ${disabled}>${t?'Reiseplanung bearbeiten':'Reise vorbereiten'}</button></div>`;
  if(!ro)h+=travelCourseAdminHtml();
- if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>';
+ if(!t)return h+(String(state.season)==='2027'?'':'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>');
  const calc=travelStandings(t,state.days);
  h+=`<div class="card"><b>${calc.completed} von ${calc.planned} Runden · ${calc.planned*18} Loch</b><progress style="width:100%" value="${calc.completed}" max="${calc.planned}"></progress><p class="muted">Nur vollständige Teilnehmer sind am Ende pokalberechtigt. Brutto-Pokal hat Vorrang.</p></div>`;
  h+=travelCupTable('Brutto-Pokal',calc.brutto,'brutto',calc.grossWinner,t,calc)+travelCupTable('Netto-Pokal',calc.netto,'netto',calc.netWinner,t,calc);
  if(calc.grossPlayoffRequired||calc.netPlayoffRequired){const gross=calc.grossPlayoffRequired,ids=gross?calc.grossCandidates:calc.netCandidates;h+=`<div class="card"><h2>Stechen · ${gross?'Brutto':'Netto'}-Pokal</h2><div class="chips">${ids.map(id=>`<button class="chip" data-trip-cup="${esc(id)}" data-trip-cup-type="${gross?'gross':'net'}" ${disabled}>${esc(travelPlayerName(id))}</button>`).join('')}</div></div>`;}
- h+=`<div class="card"><h2>Reiserunden</h2>${t.rounds.map((r,i)=>{const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);return `<div class="course-summary"><b>${i+1}. ${esc(r.courseSnapshot.name)} · ${fmtDate(r.date)}</b><div class="muted">Par ${r.courseSnapshot.par} · CR ${fmt(r.courseSnapshot.cr)} · Slope ${r.courseSnapshot.slope}</div><button class="btn small ghost" data-trip-round="${esc(r.id)}" ${disabled}>${d?'Bearbeiten':'Erfassen'}</button>${d?` <button class="btn small ghost" data-del="${esc(d.id)}" ${disabled}>Löschen</button>`:''}</div>`;}).join('')}</div>`;
+ h+=`<div class="card hall-section major-plan"><h2>Reiserunden</h2>${t.rounds.map((r,i)=>{const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);return `<div class="major-round"><span class="major-round-number ${i===t.rounds.length-1?'major-final':''}">R${i+1}</span><div><small>${fmtDate(r.date)} · ${i===t.rounds.length-1?'Finalrunde':'Turnierrunde'}</small><b>${esc(r.courseSnapshot.name)}</b><small>Par ${r.courseSnapshot.par} · CR ${fmt(r.courseSnapshot.cr)} · Slope ${r.courseSnapshot.slope}</small><button class="btn small ghost" data-trip-round="${esc(r.id)}" ${disabled}>${d?'Bearbeiten':'Erfassen'}</button>${d?` <button class="btn small ghost" data-del="${esc(d.id)}" ${disabled}>Löschen</button>`:''}</div></div>`;}).join('')}</div>`;
  return h+travelStatsHtml(t);
 }
 async function travelMutate(body){
