@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.33';
+const APP_VERSION = '0.2.34';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -337,8 +337,12 @@ function viewHighlights(){
   }).join('')+'</div>';
   return summary+details;
 }
+function compareCurrentHandicap(a,b){
+  const handicap=name=>{const h=remotePlayers.find(p=>p.name===name)?.hcpi;return typeof h==='number'&&Number.isFinite(h)?h:Infinity;};
+  const x=handicap(a),y=handicap(b);return x===y?a.localeCompare(b,'de'):x<y?-1:1;
+}
 function viewStats() {
-  const st = standings(state.season).filter(s => s.games > 0);
+  const st = standings(state.season).filter(s => s.games > 0).sort((a,b)=>compareCurrentHandicap(a.name,b.name));
   if (!st.length) return `<div class="card empty">Noch keine Daten für ${esc(state.season)}.</div>`;
   const avg = a => a.length ? fmt(a.reduce((s, x) => s + x, 0) / a.length) : '–';
   const rows = [
@@ -352,9 +356,10 @@ function viewStats() {
     ['Maluspunkte', s => signed(s.malus), 'neg'],
     ['Ø Punkte pro Spiel (alles)', s => fmt((s.list.reduce((t, x) => t + x.pts, 0) + s.always) / s.games)]
   ];
-  return `<div class="card"><h2>Statistik ${esc(state.season)}</h2><div class="scroll"><table><thead><tr><th class="l"></th>${st.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr></thead><tbody>
-    ${rows.map(([l, f, c]) => `<tr><td class="l">${esc(l)}</td>${st.map(s => `<td class="${c || ''}">${f(s)}</td>`).join('')}</tr>`).join('')}
-  </tbody></table></div></div>`;
+  const groups=[['Spiel & Ergebnisse',rows.slice(0,5)],['Bonus & Malus',rows.slice(5,5+CONFIG.EXTRAS.length)],['Punkte',rows.slice(5+CONFIG.EXTRAS.length)]];
+  return `<div class="card stats-card"><h2>Statistik ${esc(state.season)}</h2><p class="muted stats-note">Spieler nach aktuellem HCPI sortiert</p><div class="scroll"><table class="stats-table"><thead><tr><th scope="col" class="l">Statistik</th>${st.map(s=>{const h=remotePlayers.find(p=>p.name===s.name)?.hcpi;return `<th scope="col">${esc(s.name)}<span class="stats-hcpi">HCPI ${h==null?'–':esc(String(h).replace('.',','))}</span></th>`;}).join('')}</tr></thead>
+  ${groups.map(([label,items])=>`<tbody><tr class="stats-section"><th scope="rowgroup" colspan="${st.length+1}">${label}</th></tr>${items.map(([l,f,c])=>`<tr class="stats-data"><th scope="row" class="l">${esc(l)}</th>${st.map(s=>`<td class="${c||''}">${f(s)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}
+  </table></div></div>`;
 }
 
 /* ===================================================================
@@ -365,7 +370,7 @@ function viewCourseHandicapAdmin(){
  if(remoteSchemaVersion!==2||!remoteCourses.length)return '';
  const editable=remoteRevision!==null&&!state.loading;
  return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert. Plus-Handicap bitte mit Minus eingeben (z. B. −2,1).</p>
- ${remotePlayers.filter(p=>p.active).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>
+ ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>
  <div class="card"><h2>Golfplätze</h2><p class="muted">Herren Gelb · Standardplatz ist markiert.</p>
  ${remoteCourses.filter(p=>p.active).map(p=>`<div class="course-summary"><b>${esc(p.name)} · ${esc(p.variant)}</b>${p.id===remoteDefaultCourseId?' <span class="tag">Standard</span>':''}<div class="muted">${p.holes} Loch · Par ${p.par} · CR ${fmt(p.cr)} · Slope ${p.slope}</div></div>`).join('')}
  ${editable?`<details class="course-admin"><summary>Golfplätze verwalten (Admin)</summary><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>`:''}</div>`;
@@ -466,7 +471,7 @@ function bindPlayerAdmin(){
     try{
       const result=await requestApi({action:'listBackups',adminPassword:password});
       if(result.revision!==remoteRevision){out.textContent='Daten inzwischen geändert. Bitte aktualisieren.';return;}
-      base=result.revision;draft=remotePlayers.map(p=>({...p}));draw();
+      base=result.revision;draft=remotePlayers.map(p=>({...p})).sort((a,b)=>compareCurrentHandicap(a.name,b.name));draw();
     }catch(e){out.textContent='Zugriff nicht bestätigt: '+e.message;}
     finally{state.mutating=false;open.disabled=false;}
   };
