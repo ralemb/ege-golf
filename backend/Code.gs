@@ -639,7 +639,8 @@ function saveTravelPlan_(s,t){
  });
  if(new Set(rounds.map(r=>r.id)).size!==rounds.length||new Set(rounds.map(r=>r.courseId)).size!==rounds.length)fail_('Reise: doppelte Runde oder Golfplatz.');
  if(played.some(d=>!rounds.some(r=>r.id===d[14])))fail_('Reise: gespeicherte Runde nicht entfernbar.');
- const plan=JSON.stringify({players,rounds,...(t.ready!==undefined||previous?.ready!==undefined?{ready}:{})});
+ const name=t.name===undefined?previous?.name:str_(t.name,80,false);
+ const plan=JSON.stringify({players,rounds,...(name?{name}:{}),...(t.ready!==undefined||previous?.ready!==undefined?{ready}:{})});
  if(old){if(old[2]!==plan){old[2]=plan;old[3]='';old[4]='';}}
  else s.Reisen.push([id,season,plan,'','']);
  return id;
