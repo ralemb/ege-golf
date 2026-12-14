@@ -193,3 +193,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #f_course_select + input{margin-top:4px}
 @media(min-width:601px){.round-score-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.round-score-fields .hcp-current-save{grid-column:auto;justify-self:stretch}}
 @media(max-width:340px){.round-score-fields{grid-template-columns:1fr}}
+
+/* Entry: full-width date and course controls, large unambiguous touch targets. */
+.entry-date-course{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.entry-date-course label.f,.entry-date-course input{min-width:0;max-width:100%}
+.entry-course{display:grid;gap:8px;min-width:0}
+.entry-field-label{font-size:13px;font-weight:600;color:var(--muted)}
+.course-favorites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.course-favorites .chip{border-radius:10px;padding:8px 3px;white-space:normal;line-height:1.2;font-size:clamp(12px,3.3vw,15px)}
+.entry-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.entry-players .chip{width:100%;min-height:48px;overflow-wrap:anywhere}
+.entry-mode{display:flex;width:100%;gap:3px}
+.entry-mode button{flex:1;min-width:0;min-height:48px;background:#fff;border:1px solid var(--line);line-height:1.25}
+.entry-mode button.on{background:var(--green);color:#fff;border-color:var(--green)}

@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.28';
+const APP_VERSION = '0.2.29';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -157,21 +157,43 @@ function refreshHandicaps(f){
  f.players.forEach(p=>{const h=p.hcpi; p.calculatedHandicap=typeof h==='number'&&Number.isFinite(h)?Math.round((c.holes===9?Math.round(h*5)/10:h)*c.slope/113+c.cr-c.par+1e-10):null;
  if(!p.manualHandicap)p.vorgabe=p.calculatedHandicap??'';});
 }
+// Home shortcuts are display aliases only; existing course IDs and rating data stay authoritative.
+const HOME_FAVORITES = [['re-18','VGR 18'],['re-9a','VGR 1–9'],['re-9b','VGR 10–18']];
+function entryPlayerNames(f) {
+  const names = [...new Set([...CONFIG.PLAYERS,...f.players.map(p=>p.name)])];
+  const handicap = name => {
+    const saved = f._edit ? f.players.find(p=>p.name===name)?.hcpi : undefined;
+    const h = saved ?? remotePlayers.find(p=>p.name===name)?.hcpi;
+    return typeof h==='number' && Number.isFinite(h) ? h : Infinity;
+  };
+  return names.sort((a,b)=>{const x=handicap(a),y=handicap(b);return x===y?0:x<y?-1:1;});
+}
+function entryCourseHtml(f) {
+  const favorites = remoteRoundMetadata ? HOME_FAVORITES.filter(([id])=>remoteCourses.some(c=>c.id===id&&c.active)) : [];
+  const favoriteIds = new Set(favorites.map(([id])=>id));
+  const isFavorite = favoriteIds.has(f.courseId);
+  const buttons = favorites.length ? `<div class="course-favorites" role="group" aria-label="Golfplatz-Favoriten">${favorites.map(([id,label])=>`<button type="button" class="chip ${f.courseId===id?'on':''}" data-course-favorite="${esc(id)}" aria-pressed="${f.courseId===id}">${esc(label)}</button>`).join('')}</div>` : '';
+  const options = remoteCourses.filter(c=>(c.active||c.id===f.courseId)&&!favoriteIds.has(c.id)).map(c=>`<option value="${esc(c.id)}" ${c.id===f.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('');
+  const missing = f.courseId&&!remoteCourses.some(c=>c.id===f.courseId)?`<option selected value="${esc(f.courseId)}">${esc(f.course)}</option>`:'';
+  const select = remoteRoundMetadata ? `<select id="f_course_select" aria-label="Anderer Golfplatz"><option value="" disabled ${isFavorite?'selected':''}>Anderen Golfplatz auswählen …</option><option value="__free__" ${!f.courseId?'selected':''}>Freie Platzangabe</option>${options}${missing}</select>` : '';
+  return `<div class="entry-course"><div class="entry-field-label">Golfplatz</div>${buttons}${select}${!f.courseId?`<input id="f_course" aria-label="Freie Platzangabe" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen">`:''}</div>`;
+}
 function viewEntry() {
   const f = state.form;
+  const names = entryPlayerNames(f);
+  f.players.sort((a,b)=>names.indexOf(a.name)-names.indexOf(b.name));
   const sel = f.players.map(p => p.name);
   const n = sel.length;
-  const names = [...new Set([...CONFIG.PLAYERS,...sel])];
   let h = `<div class="card"><h2>${f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
-    <div class="row">
+    <div class="entry-date-course">
       <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}"></label>
-      <label class="f">Golfplatz${remoteRoundMetadata?`<select id="f_course_select"><option value="">Freie Platzangabe</option>${remoteCourses.filter(c=>c.active||c.id===f.courseId).map(c=>`<option value="${esc(c.id)}" ${c.id===f.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('')}${f.courseId&&!remoteCourses.some(c=>c.id===f.courseId)?`<option selected value="${esc(f.courseId)}">${esc(f.course)}</option>`:''}</select>`:''}${!f.courseId?`<input id="f_course" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen">`:''}</label>
+      ${entryCourseHtml(f)}
     </div>
     <div style="margin-top:14px"><div class="muted" style="font-weight:600;margin-bottom:6px">Spielform</div>
-      <div class="seg"><button data-mode="brutto" class="${f.mode === 'brutto' ? 'on' : ''}">Brutto</button><button data-mode="netto" class="${f.mode === 'netto' ? 'on' : ''}">Netto (mit Spielvorgabe)</button></div></div>
+      <div class="seg entry-mode" role="group" aria-label="Spielform"><button type="button" data-mode="brutto" aria-pressed="${f.mode==='brutto'}" class="${f.mode === 'brutto' ? 'on' : ''}">${f.mode==='brutto'?'✓ ':''}Brutto</button><button type="button" data-mode="netto" aria-pressed="${f.mode==='netto'}" class="${f.mode === 'netto' ? 'on' : ''}">${f.mode==='netto'?'✓ ':''}Netto (mit Spielvorgabe)</button></div></div>
   </div>
   <div class="card"><h2>Wer hat heute gespielt?</h2>
-    <div class="chips">${names.map(nm => `<button class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
+    <div class="chips entry-players">${names.map(nm => `<button type="button" aria-pressed="${sel.includes(nm)}" class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
     <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 5 ? 'Maximal 5 Spieler.' :
       `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Nearest/Longest je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Nearest/Longest'}`}</p>
   </div>`;
@@ -217,12 +239,14 @@ function bindEntry() {
   const upd = () => { const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
   $('#f_date').oninput = e => f.date = e.target.value;
   if($('#f_course'))$('#f_course').oninput = e => f.course = e.target.value;
-  if($('#f_course_select'))$('#f_course_select').onchange=e=>{
-   if(f._edit&&f.courseId&&!e.target.value){alert('Ein gespeicherter Platz kann nicht durch Freitext ersetzt werden.');render();return;}
-   f.courseId=e.target.value||null;
+  const chooseCourse = id=>{
+   if(f._edit&&f.courseId&&!id){alert('Ein gespeicherter Platz kann nicht durch Freitext ersetzt werden.');render();return;}
+   f.courseId=id||null;
    const c=selectedCourse(f);if(c)f.course=c.name+' · '+c.variant;else{f.course='';f.players.forEach(p=>{if(!p.manualHandicap)p.vorgabe='';});}
    f.players.forEach(p=>{if(typeof p.manualHandicap!=='boolean')p.manualHandicap=false;});refreshHandicaps(f);render();
   };
+  if($('#f_course_select'))$('#f_course_select').onchange=e=>chooseCourse(e.target.value==='__free__'?null:e.target.value);
+  document.querySelectorAll('[data-course-favorite]').forEach(btn=>btn.onclick=()=>chooseCourse(btn.dataset.courseFavorite));
   document.querySelectorAll('[data-hcpi-i]').forEach(el=>el.oninput=()=>{
    const i=Number(el.dataset.hcpiI),p=f.players[i],raw=el.value.trim().replace(',','.').replace('−','-');
    p.hcpi=raw===''?null:/^[+-]?\d+(\.\d)?$/.test(raw)&&Math.abs(Number(raw))<=54?Number(raw):null;
@@ -250,8 +274,7 @@ function bindEntry() {
       f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
     } else if (f.players.length < 5) {
       f.players.push(blankPlayer(nm));refreshHandicaps(f);
-      const order = allPlayers();
-      f.players.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+      // viewEntry applies the same handicap order to selection and results.
     }
     render();
   });

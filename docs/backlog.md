@@ -29,3 +29,11 @@
 - Mobile Bedienung und Design gezielt verbessern, bestehendes Look & Feel als Ausgangspunkt.
 
 Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, administrative Änderungen serverseitig geschützt. Keine Verbindung zum ursprünglichen Projekt.
+
+## Spieltag – Bedienung und EGE-Reise (14.12.2026)
+- [x] Drei feste Heimatplatz-Favoriten VGR 18, VGR 1–9, VGR 10–18; übrige aktive Plätze per Dropdown und Freitext weiterhin möglich.
+- [ ] Frei verwaltbare Spitznamen/Favoriten und Konzept für selten gespielte Fremdplätze.
+- [x] Eindeutige Brutto-/Netto-Auswahl mit Farbe und Haken.
+- [x] Spielerauswahl im 2×2-Raster, aufsteigend nach HCPI; Ergebniseingabe in identischer Reihenfolge. Fehlende HCPI zuletzt.
+- [ ] EGE-Reise: eigener Menüpunkt, vier Runden auf vier anderen Plätzen, separate Reisewertung, gemeinsame Datenbank. Erfassungsweg, Punktegewichtung, Jahreswertung und Sonderregeln noch abstimmen; keine Regeländerung vor Freigabe.
+- [ ] Mobilen Praxistest der neuen Eingabemaske durchführen.
