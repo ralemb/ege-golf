@@ -82,3 +82,12 @@ Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, ad
 - 2025 Dänemark: geplante Finalrunde Benniksgaard ausgefallen, vierte Runde ausnahmsweise im GC Mülheim nachgeholt. Raw Data Mülheim ist korrekt. Historische Stableford-Wertung beibehalten.
 - Künftige Ausfälle: bei Ausfall einer der ersten drei Runden wird die Reise voraussichtlich verkürzt; Nachholung einer Finalrunde bleibt möglich. Keine automatische Löschung, Reiseplanung bewusst anpassen, Pokalberechtigung auf tatsächlich gewertete geplante Runden beziehen.
 - Historische Rohdaten aus Dreiball.pdf noch nicht importiert; Originalwerte und Summen vor Import prüfen. Reisechronik im Vordergrund. Menüicons: goldene Linien-Symbole Pokal und Säulentempel, gleich groß.
+
+## EGE-Reise 2027 – Dänemark, vorläufige Planung
+- 27.05.2027 Sønderborg Golfklub, Gundstrup 18 Loch, Herren 58, Par 72, CR 71.1, Slope 127 (DGU HR-58.pdf).
+- 28.05.2027 Ærø Golfklub, Herren Gelb, 18 Loch, Par 72, CR 71.2, Slope 129, 5737 m (Golfshot-Screenshot, Par Nutzerangabe).
+- 29.05.2027 Aabenraa Golfklub, Herren Gelb, 18 Loch, Par 71, CR 70.9, Slope 125, 5685 m (Golfshot-Screenshot, Par Nutzerangabe).
+- 30.05.2027 Benniksgaard Golf Club, Herren 55 (Gelb, bestätigt), 18 Loch, Par 72, CR 70.7, Slope 126, 5554 m (Golfshot-Screenshot, Par Nutzerangabe).
+- Termine 29./30. Mai vorläufig angenommen statt ursprünglich 29./30. Juni; vor finaler Planung prüfen.
+- Alle Ratings vorläufig, aktuelle Scorekarten/Ratingtabellen vor Reisebeginn anfragen und bestätigen. HCPI erst vor Reisebeginn endgültig festlegen; gespeicherte Runden unverändert lassen. Reiseplätze separat kennzeichnen. Planung muss Reihenfolge, Daten, Plätze und Rundenzahl flexibel ändern können. Ratingprüfung kenntlich machen. Major-Spieltag in normaler Spieltagsübersicht dezent goldfarben mit Pokalsymbol markieren.
+- Keine Änderung an produktiver Datenbank durch diese Dokumentation.
