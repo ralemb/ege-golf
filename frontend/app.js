@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.36';
+const APP_VERSION = '0.2.37';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -203,11 +203,11 @@ function viewEntry() {
   </div>
   <div class="card"><h2>Wer hat heute gespielt?</h2>
     <div class="chips entry-players">${names.map(nm => `<button type="button" aria-pressed="${sel.includes(nm)}" class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
-    <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 5 ? 'Maximal 5 Spieler.' :
+    <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 4 ? 'Maximal 4 Spieler.' :
       `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Nearest/Longest je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Nearest/Longest'}`}</p>
   </div>`;
 
-  if (n >= 2 && n <= 5) {
+  if (n >= 2 && n <= 4) {
     h += `<div class="card"><h2>Ergebnisse</h2>`;
     f.players.forEach((p, i) => {
       h += `<div class="pcard entry-player-card"><div class="name">${esc(p.name)}</div>
@@ -282,7 +282,7 @@ function bindEntry() {
     if (f.players.some(p => p.name === nm)) {
       f.players = f.players.filter(p => p.name !== nm);
       f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
-    } else if (f.players.length < 5) {
+    } else if (f.players.length < 4) {
       f.players.push(blankPlayer(nm));refreshHandicaps(f);
       // viewEntry applies the same handicap order to selection and results.
     }
@@ -414,11 +414,11 @@ function bindCourseHandicapAdmin(){
 }
 
 function viewSettings() {
-  const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number);
-  return `${viewCourseHandicapAdmin()}<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
-    ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3,4].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
+  const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number).filter(n=>n<=4);
+  return `${viewCourseHandicapAdmin()}<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
+    ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
     </tbody></table></div>
-    <div class="scroll" style="margin-top:12px"><table><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}</td><td class="${x.pts > 0 ? 'pos' : 'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table class="extra-rules"><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}${x.key==='ass'?' <small class="muted rule-aside">(Albatross wird gleich gewertet)</small>':''}${x.key==='strafe'?'<div class="rule-aside muted">Mehr als 3 Minuten zu spät<br>Keinen Birdie-Schnaps dabei, aber Birdie gespielt<br>Absichtliches Schlägerwerfen<br>Absichtliche Beschädigung am Platz</div>':''}</td><td class="${x.pts>0?'pos':'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
     <ul class="muted" style="padding-left:18px;margin:12px 0 0">
       <li>Weniger Schläge = besserer Platz. Bei Netto wird die Spielvorgabe vom Brutto abgezogen.</li>
       <li>Gleichstand: Die Spieler teilen sich die Punkte der belegten Plätze (z. B. zwei Erste im 4er: je (6+4)/2 = 5).</li>
