@@ -11,7 +11,7 @@ function setView(v) {
   render();
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {if(b.dataset.view==='entry'&&state.view!=='entry'&&state.form?.tripId){if(!confirm('Reiseeingabe verwerfen?'))return;state.form=null;}setView(b.dataset.view);});
 $('#season').onchange = e => { if(state.mutating){e.target.value=state.season;return;} if(state.form&&state.view==='entry'&&!confirm('Ungespeicherte Eingabe beim Saisonwechsel verwerfen?')){e.target.value=state.season;return;} state.form=null;travelDraft=null;state.season = e.target.value; render(); };
 
 async function load() {
@@ -97,7 +97,7 @@ function viewDays() {
     const rows = computeDay(d).sort((a, b) => a.place - b.place || a.net - b.net || b.dayPts - a.dayPts || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
     return `<div class="card match-day-card">
-      <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
+      <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}${d.tripId?' · EGE-Reise':''}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
       <div class="day-results">
