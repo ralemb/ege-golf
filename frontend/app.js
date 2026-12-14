@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.31';
+const APP_VERSION = '0.2.32';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -141,7 +141,7 @@ function bindDays() {
    =================================================================== */
 function blankForm() {
   const c=remoteRoundMetadata?remoteCourses.find(p=>p.id===remoteDefaultCourseId&&p.active):null;
-  const f={ id: newId(), date: state.season===today().slice(0,4)?today():state.season+'-01-01', course: c?c.name+' · '+c.variant:'', courseId:c?.id||null, mode: 'netto', players: CONFIG.PLAYERS.slice(0,5).map(blankPlayer),
+  const f={ id: newId(), date: state.season===today().slice(0,4)?today():state.season+'-01-01', course: c?c.name+' · '+c.variant:'', courseId:c?.id||null, mode: 'netto', players: [],
     specials: Array.from({ length: CONFIG.SPECIAL_COUNT }, (_, i) => ({ name: i === 0 ? 'Nearest to the Pin' : 'Longest Drive', winner: '' })) };
   refreshHandicaps(f);return f;
 }
