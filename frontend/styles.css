@@ -394,3 +394,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .match-day-card.major-day-card .dayhead{background:#faf4e5;border-bottom-color:#e4d3a9;border-left-color:#b38a32}
 .major-day-label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#87671e;margin-bottom:5px;letter-spacing:.025em}
 .major-day-label svg{width:15px;height:15px;flex-shrink:0}
+
+/* Compact trip participants: native checkbox stays beside name. */
+.trip-player-heading,.hcp-edit-row.trip-player-row{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:12px}
+.trip-player-heading{font-size:12px;color:#666;margin-top:8px}
+.trip-player-heading span:last-child{text-align:center}
+.trip-player-row .trip-player-choice{display:flex;flex-direction:row;align-items:center;gap:10px;font-weight:600;min-width:0;margin:0;min-height:44px}
+.trip-player-row .trip-player-choice input[type=checkbox]{appearance:auto;width:20px;height:20px;min-width:20px;min-height:20px;margin:0;flex:0 0 20px;accent-color:#00599b}
+.trip-player-row input[data-trip-hcpi]{width:100%;min-width:0;text-align:center;box-sizing:border-box}
+.trip-copy-hcpi{margin:10px 0 16px}
