@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.46';
+const APP_VERSION = '0.3.0-beta.1';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -12,7 +12,7 @@ function setView(v) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
-$('#season').onchange = e => { if(state.mutating){e.target.value=state.season;return;} if(state.form&&state.view==='entry'&&!confirm('Ungespeicherte Eingabe beim Saisonwechsel verwerfen?')){e.target.value=state.season;return;} state.form=null;state.season = e.target.value; render(); };
+$('#season').onchange = e => { if(state.mutating){e.target.value=state.season;return;} if(state.form&&state.view==='entry'&&!confirm('Ungespeicherte Eingabe beim Saisonwechsel verwerfen?')){e.target.value=state.season;return;} state.form=null;travelDraft=null;state.season = e.target.value; render(); };
 
 async function load() {
   if (state.fetching || state.mutating) return;
@@ -26,7 +26,7 @@ async function load() {
 
 function render() {
   $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : state.season==='2026'?'(Testjahr)':'';
-  const ss = [...new Set([...seasons(),'2026','2027'])];
+  const ss = [...new Set([...seasons(),...remoteTrips.map(t=>t.season),'2026','2027'])];
   if (!ss.includes(state.season)) ss.push(state.season);
   $('#season').innerHTML = ss.sort().reverse().map(s => `<option value="${esc(s)}" ${s === state.season ? 'selected' : ''}>${esc(s)}${s==='2026'?' · Testjahr':''}</option>`).join('');
   const app = $('#app');
@@ -38,13 +38,14 @@ function render() {
   if(readOnly)html += storageStatus;
   if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
-  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings })[state.view]();
+  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings, travel: viewTravel })[state.view]();
   if(!readOnly)html += '<footer class="storage-footer" aria-label="Synchronisierungsstatus">'+storageStatus+'</footer>';
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
   if (state.view === 'settings') bindSettings();
   if(readOnly){app.querySelectorAll('[data-edit],[data-del],[data-open-entry]').forEach(b=>b.disabled=true);return;}
   if (state.view === 'days') bindDays();
+  if (state.view === 'travel') bindTravel();
 }
 
 /* ===================================================================
@@ -164,15 +165,16 @@ function refreshHandicaps(f){
 // Home shortcuts are display aliases only; existing course IDs and rating data stay authoritative.
 const HOME_FAVORITES = [['re-18','VGR 18'],['re-9a','VGR 1–9'],['re-9b','VGR 10–18']];
 function entryPlayerNames(f) {
-  const names = [...new Set([...CONFIG.PLAYERS,...f.players.map(p=>p.name)])];
+  const names = f.tripId ? (remoteTrips.find(t=>t.id===f.tripId)?.players||[]).map(p=>p.name) : [...new Set([...CONFIG.PLAYERS,...f.players.map(p=>p.name)])];
   const handicap = name => {
-    const saved = f._edit ? f.players.find(p=>p.name===name)?.hcpi : undefined;
+    const saved = f.tripId ? remoteTrips.find(t=>t.id===f.tripId)?.players.find(p=>p.name===name)?.hcpi : f._edit ? f.players.find(p=>p.name===name)?.hcpi : undefined;
     const h = saved ?? remotePlayers.find(p=>p.name===name)?.hcpi;
     return typeof h==='number' && Number.isFinite(h) ? h : Infinity;
   };
   return names.sort((a,b)=>{const x=handicap(a),y=handicap(b);return x===y?0:x<y?-1:1;});
 }
 function entryCourseHtml(f) {
+  if(f.tripId)return `<div class="entry-course"><div class="entry-field-label">Golfplatz · EGE-Reise</div><b>${esc(f.course)}</b><div class="muted">Par ${f.courseSnapshot.par} · CR ${fmt(f.courseSnapshot.cr)} · Slope ${f.courseSnapshot.slope}</div></div>`;
   const favorites = remoteRoundMetadata ? HOME_FAVORITES.filter(([id])=>remoteCourses.some(c=>c.id===id&&c.active)) : [];
   const favoriteIds = new Set(favorites.map(([id])=>id));
   const isFavorite = favoriteIds.has(f.courseId);
@@ -193,18 +195,18 @@ function viewEntry() {
   f.players.sort((a,b)=>names.indexOf(a.name)-names.indexOf(b.name));
   const sel = f.players.map(p => p.name);
   const n = sel.length;
-  let h = `<div class="card"><h2>${f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
+  let h = `<div class="card"><h2>${f.tripId?'EGE-Reise · '+(f._edit?'Runde bearbeiten':'Runde erfassen'):f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
     <div class="entry-date-course">
-      <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}"></label>
+      <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}" ${f.tripId?"readonly":""}></label>
       ${entryCourseHtml(f)}
     </div>
     <div style="margin-top:14px"><div class="muted" style="font-weight:600;margin-bottom:6px">Spielform</div>
-      <div class="seg entry-mode" role="group" aria-label="Spielform"><button type="button" data-mode="brutto" aria-pressed="${f.mode==='brutto'}" class="${f.mode === 'brutto' ? 'on' : ''}">${f.mode==='brutto'?'✓ ':''}Brutto</button><button type="button" data-mode="netto" aria-pressed="${f.mode==='netto'}" class="${f.mode === 'netto' ? 'on' : ''}">${f.mode==='netto'?'✓ ':''}Netto (mit Spielvorgabe)</button></div></div>
+      <div class="seg entry-mode" role="group" aria-label="Spielform"><button type="button" ${f.tripId?"disabled":""} data-mode="brutto" aria-pressed="${f.mode==='brutto'}" class="${f.mode === 'brutto' ? 'on' : ''}">${f.mode==='brutto'?'✓ ':''}Brutto</button><button type="button" data-mode="netto" aria-pressed="${f.mode==='netto'}" class="${f.mode === 'netto' ? 'on' : ''}">${f.mode==='netto'?'✓ ':''}Netto (mit Spielvorgabe)</button></div></div>
   </div>
   <div class="card"><h2>Wer hat heute gespielt?</h2>
     <div class="chips entry-players">${names.map(nm => `<button type="button" aria-pressed="${sel.includes(nm)}" class="chip ${sel.includes(nm) ? 'on' : ''}" data-player="${esc(nm)}">${esc(nm)}</button>`).join('')}</div>
     <p class="muted" style="margin:10px 0 0">${n < 2 ? 'Mindestens 2 Spieler auswählen.' : n > 4 ? 'Maximal 4 Spieler.' :
-      `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].join(' / ')} Punkte${n >= 3 ? ` · Nearest/Longest je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Nearest/Longest'}`}</p>
+      `${n} Spieler → Platzierung: ${CONFIG.PLACE_POINTS[n].map(p=>fmt(p*(f.tripId?1.5:1))).join(' / ')} Punkte${n >= 3 ? ` · Nearest/Longest je ${CONFIG.SPECIAL_POINTS[n]} Punkte` : ' · keine Nearest/Longest'}`}</p>
   </div>`;
 
   if (n >= 2 && n <= 4) {
@@ -215,7 +217,7 @@ function viewEntry() {
           <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
           ${f.mode==='netto'||f.courseId?`<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" ${f.courseId&&!p.manualHandicap?'readonly':''} placeholder="${f.courseId?'–':'0'}"></label>`:''}
           ${f.mode==='netto'||f.courseId?`<label class="f">Netto-Score<input readonly aria-label="Netto-Score ${esc(p.name)}" data-net-score="${i}" value="${esc(entryNetScore(p))}" tabindex="-1"></label>`:''}
-          ${f.courseId?`<label class="f">HCPI<input inputmode="decimal" data-hcpi-i="${i}" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" placeholder="–"></label><label class="course-check"><input type="checkbox" data-manual-i="${i}" ${p.manualHandicap?'checked':''}> Manuelle Vorgabe</label><span class="muted" data-calculated-i="${i}">Berechnet: ${p.calculatedHandicap??'–'}</span>${!f._edit?`<button type="button" class="btn small ghost hcp-current-save" data-current-hcp="${i}">Als aktuellen HCPI speichern</button>`:''}`:''}
+          ${f.tripId?`<label class="f">Reise-HCPI<input readonly value="${esc(p.hcpi)}"></label>`:f.courseId?`<label class="f">HCPI<input inputmode="decimal" data-hcpi-i="${i}" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" placeholder="–"></label><label class="course-check"><input type="checkbox" data-manual-i="${i}" ${p.manualHandicap?'checked':''}> Manuelle Vorgabe</label><span class="muted" data-calculated-i="${i}">Berechnet: ${p.calculatedHandicap??'–'}</span>${!f._edit?`<button type="button" class="btn small ghost hcp-current-save" data-current-hcp="${i}">Als aktuellen HCPI speichern</button>`:''}`:''}
         </div>
         <div class="grid">${CONFIG.EXTRAS.map(x => `<div class="counter ${x.pts > 0 ? 'bonus' : 'malus'}">${esc(x.label)} (${signed(x.pts)})
           <div class="ctl"><button data-i="${i}" data-k="${x.key}" data-d="-1">−</button><span id="c_${i}_${x.key}">${num(p[x.key])}</span><button data-i="${i}" data-k="${x.key}" data-d="1">+</button></div></div>`).join('')}</div>
@@ -229,7 +231,7 @@ function viewEntry() {
     }
     h += `<div class="card"><h2>Vorschau</h2><div id="entry_playoff"></div><div id="preview"></div>
       <div class="row" style="margin-top:14px"><button class="btn block" id="f_save">${f._edit ? 'Änderungen speichern' : 'Spieltag speichern'}</button>
-      ${f._edit ? '<button class="btn ghost block" id="f_cancel">Abbrechen</button>' : ''}</div><div id="f_msg"></div></div>`;
+      ${f._edit||f.tripId ? '<button class="btn ghost block" id="f_cancel">Abbrechen</button>' : ''}</div><div id="f_msg"></div></div>`;
   }
   return h;
 }
@@ -291,7 +293,7 @@ function bindEntry() {
       f.players = f.players.filter(p => p.name !== nm);
       f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
     } else if (f.players.length < 4) {
-      f.players.push(blankPlayer(nm));refreshHandicaps(f);
+      const p=blankPlayer(nm);if(f.tripId){const saved=remoteTrips.find(t=>t.id===f.tripId)?.players.find(x=>x.name===nm);if(!saved)return;p.hcpi=saved.hcpi;}f.players.push(p);refreshHandicaps(f);
       // viewEntry applies the same handicap order to selection and results.
     }
     render();
@@ -303,7 +305,7 @@ function bindEntry() {
     $(`#c_${b.dataset.i}_${k}`).textContent = p[k]; upd();
   });
   document.querySelectorAll('select[data-sp][data-spk="winner"]').forEach(el => el.onchange = () => { f.specials[+el.dataset.sp].winner = el.value; upd(); });
-  const cancel = $('#f_cancel'); if (cancel) cancel.onclick = () => { state.form = null; setView('days'); };
+  const cancel = $('#f_cancel'); if (cancel) cancel.onclick = () => { state.form = null; setView(f.tripId?'travel':'days'); };
   const save = $('#f_save');
   if (save) save.onclick = async () => {
     const msg = $('#f_msg');
@@ -324,7 +326,7 @@ function bindEntry() {
       state.mutating=false;
       state.form = null;
       state.season = day.date.slice(0, 4);
-      setView('days');
+      setView(day.tripId?'travel':'days');
       await load();
     } catch (e) {
       state.mutating=false;
@@ -381,7 +383,7 @@ function viewStats() {
    =================================================================== */
 
 function viewCourseHandicapAdmin(){
- if(remoteSchemaVersion!==2||!remoteCourses.length)return '';
+ if(remoteSchemaVersion<2||!remoteCourses.length)return '';
  const editable=remoteRevision!==null&&!state.loading;
  return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert. Plus-Handicap bitte mit Minus eingeben (z. B. −2,1).</p>
  ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>
