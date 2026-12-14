@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0-beta.1';
+const APP_VERSION = '0.3.0-beta.2';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -38,7 +38,7 @@ function render() {
   if(readOnly)html += storageStatus;
   if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
-  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings, travel: viewTravel })[state.view]();
+  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings, travel: viewTravel, hall: viewHall })[state.view]();
   if(!readOnly)html += '<footer class="storage-footer" aria-label="Synchronisierungsstatus">'+storageStatus+'</footer>';
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
