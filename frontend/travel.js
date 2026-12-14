@@ -30,7 +30,7 @@ function viewTravel(){
  h+=travelCupTable('Brutto-Pokal',calc.brutto,'brutto',calc.grossWinner,t,calc)+travelCupTable('Netto-Pokal',calc.netto,'netto',calc.netWinner,t,calc);
  if(calc.grossPlayoffRequired||calc.netPlayoffRequired){const gross=calc.grossPlayoffRequired,ids=gross?calc.grossCandidates:calc.netCandidates;h+=`<div class="card"><h2>Stechen · ${gross?'Brutto':'Netto'}-Pokal</h2><div class="chips">${ids.map(id=>`<button class="chip" data-trip-cup="${esc(id)}" data-trip-cup-type="${gross?'gross':'net'}" ${disabled}>${esc(travelPlayerName(id))}</button>`).join('')}</div></div>`;}
  h+=`<div class="card"><h2>Reiserunden</h2>${t.rounds.map((r,i)=>{const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);return `<div class="course-summary"><b>${i+1}. ${esc(r.courseSnapshot.name)} · ${fmtDate(r.date)}</b><div class="muted">Par ${r.courseSnapshot.par} · CR ${fmt(r.courseSnapshot.cr)} · Slope ${r.courseSnapshot.slope}</div><button class="btn small ghost" data-trip-round="${esc(r.id)}" ${disabled}>${d?'Bearbeiten':'Erfassen'}</button>${d?` <button class="btn small ghost" data-del="${esc(d.id)}" ${disabled}>Löschen</button>`:''}</div>`;}).join('')}</div>`;
- return h+travelStatsHtml(t)+travelHallHtml();
+ return h+travelStatsHtml(t);
 }
 async function travelMutate(body){
  if(travelReadOnly())return;
@@ -91,7 +91,8 @@ function travelHallHtml(){
 function viewHall(){
  const official=remoteTrips.filter(t=>t.season!=='2026').sort((a,b)=>b.season.localeCompare(a.season));
  return `<div class="card travel-hero"><h2>EGE-Ruhmeshalle</h2><p>Unsere Reisen, Pokale und besonderen Erfolge</p></div>
- <div class="card hall-section"><h2>EGE-Reisen · Chronik</h2>${historicalTravelHtml()}${official.length?official.map(t=>{const calc=travelStandings(t,state.days);return `<details class="pcard"><summary><b>${esc(t.season)} · ${calc.completed}/${calc.planned} Runden</b></summary><p>Brutto-Pokal: ${calc.grossWinner?esc(travelPlayerName(calc.grossWinner)):'–'}<br>Netto-Pokal: ${calc.netWinner?esc(travelPlayerName(calc.netWinner)):'–'}</p><p><b>Golfplätze</b></p>${t.rounds.map(r=>'<div class="course-summary">'+esc(r.courseSnapshot.name)+' · '+fmtDate(r.date)+'</div>').join('')}${travelCupTable('Brutto',calc.brutto,'brutto',calc.grossWinner,t,calc)}${travelCupTable('Netto',calc.netto,'netto',calc.netWinner,t,calc)}${travelStatsHtml(t)}</details>`;}).join(''):'<p class="muted">Neue offizielle Reisen erscheinen hier automatisch.</p>'}</div>
+ <div class="card hall-section"><h2>EGE-Reisen · Chronik</h2>${official.length?official.map(t=>{const calc=travelStandings(t,state.days);return `<details class="pcard"><summary><b>${esc(t.season)} · ${calc.completed}/${calc.planned} Runden</b></summary><p>Brutto-Pokal: ${calc.grossWinner?esc(travelPlayerName(calc.grossWinner)):'–'}<br>Netto-Pokal: ${calc.netWinner?esc(travelPlayerName(calc.netWinner)):'–'}</p><p><b>Golfplätze</b></p>${t.rounds.map(r=>'<div class="course-summary">'+esc(r.courseSnapshot.name)+' · '+fmtDate(r.date)+'</div>').join('')}${travelCupTable('Brutto',calc.brutto,'brutto',calc.grossWinner,t,calc)}${travelCupTable('Netto',calc.netto,'netto',calc.netWinner,t,calc)}${travelStatsHtml(t)}</details>`;}).join(''):'<p class="muted">Neue offizielle Reisen erscheinen hier automatisch.</p>'}${historicalTravelHtml()}</div>
+ ${lifetimeTravelHtml()}
  ${historicalYearsHtml()}
  <div class="card"><h2>Meilensteine</h2><p><b>Hole-in-One · Ramon</b></p><p>14.08.2023 · Bahn 12 · Vestischer Golfclub Recklinghausen</p><p class="muted">Zeuge: Claus Ackfeld</p></div>`;
 }
@@ -99,13 +100,9 @@ function viewHall(){
 function historicalTravelHtml(){
  const trips=[...HISTORICAL_TRIPS].reverse();
  const all=trips.flatMap(t=>Object.entries(t.players).flatMap(([name,scores])=>scores.map((v,i)=>({name,season:t.season,course:t.courses[i],gross:v[0],stableford:v[1],birdies:v[2]}))));
- const names=[...new Set(all.map(r=>r.name))];
- const totals=names.map(name=>{const a=all.filter(r=>r.name===name);return {name,rounds:a.length,avg:a.reduce((s,r)=>s+r.gross,0)/a.length,best:Math.min(...a.map(r=>r.gross)),birdies:a.reduce((s,r)=>s+r.birdies,0),grossCups:trips.filter(t=>t.grossWinner===name).length,netCups:trips.filter(t=>t.netWinner===name).length};});
  const table=(t,k,title,winner)=>`<h3>${title}</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th>${t.courses.map((_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th>Ges.</th></tr></thead><tbody>${Object.entries(t.players).map(([name,scores])=>({name,values:scores.map(v=>v[k]),sum:scores.reduce((a,v)=>a+v[k],0)})).sort((a,b)=>k===0?a.sum-b.sum:b.sum-a.sum).map(p=>`<tr><td class="l">${esc(p.name)}${p.name===winner?' 🏆':''}</td>${p.values.map(v=>'<td>'+v+'</td>').join('')}<td class="total">${p.sum}</td></tr>`).join('')}</tbody></table></div>`;
  return `<p class="muted">Historisches Archiv 2022–2026 · ${trips.length} Reisen · ${all.length} Einzelrunden · ${all.reduce((a,r)=>a+r.birdies,0)} Birdies</p>
  ${trips.map(t=>`<details class="pcard"><summary><b>${esc(t.season+' · '+t.name)}</b></summary><p>Brutto-Pokal: <b>${esc(t.grossWinner)}</b><br>Netto-Pokal: <b>${esc(t.netWinner)}</b></p>${t.courses.map((c,i)=>'<div class="course-summary">'+(i+1)+'. '+esc(c)+'</div>').join('')}${t.note?'<p class="muted">'+esc(t.note)+'</p>':''}${table(t,0,'Brutto · Schläge',t.grossWinner)}${table(t,1,'Netto · Stableford',t.netWinner)}${table(t,2,'Birdies',null)}<p class="muted">Quelle: ${esc(t.source)}</p></details>`).join('')}
- <h3>Historische Pokalstatistik</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Brutto</th><th>Netto</th><th>Ges.</th></tr></thead><tbody>${totals.sort((a,b)=>b.grossCups+b.netCups-a.grossCups-a.netCups).map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.grossCups}</td><td>${p.netCups}</td><td class="total">${p.grossCups+p.netCups}</td></tr>`).join('')}</tbody></table></div>
- <h3>Historische Reisestatistik</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Runden</th><th>Ø Brutto</th><th>Bestes Brutto</th><th>Birdies</th></tr></thead><tbody>${totals.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.rounds}</td><td>${p.avg.toFixed(2).replace('.',',')}</td><td>${p.best}</td><td>${p.birdies}</td></tr>`).join('')}</tbody></table></div>
  <p class="muted">Historische Ergebnisse bleiben getrennt von der offiziellen Jahreswertung. Fehlende Ereignisdaten werden nicht als null interpretiert.</p>`;
 }
 
@@ -113,4 +110,15 @@ function historicalYearsHtml(){
  return `<div class="card"><h2>Jahreschronik</h2><p class="muted">Originalwertungen 2022–2026 · keine rückwirkende EGE-Jahreswertung. Reiseereignisse können in diesen Jahreszahlen bereits enthalten sein.</p>
  ${[...HISTORICAL_YEARS].reverse().map(t=>`<details class="pcard"><summary><b>${esc(t.season)}</b> · Birdie-Bälle: ${esc(t.birdieLeaders.join(' & '))}</summary><p class="muted">${esc(t.rule)} · Gleichstände bleiben erhalten.</p><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Spiele</th><th>Siege</th><th>Birdie-Pkt.</th><th>${esc(t.penaltyLabel)}</th>${t.season==='2026'?'<th>Longest + Nearest</th>':''}</tr></thead><tbody>${t.players.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${fmt(p.rounds)}</td><td>${fmt(p.wins)}</td><td>${fmt(p.birdiePoints)}</td><td>${fmt(p.penalties)}</td>${t.season==='2026'?'<td>'+(p.nearestLongest===null?'–':fmt(p.nearestLongest))+'</td>':''}</tr>`).join('')}</tbody></table></div><p class="muted">Quelle: ${esc(t.source)}, Seite ${t.sourcePage}. – = nicht dokumentiert.</p></details>`).join('')}
  <p class="muted">Offizielle EGE-Jahressieger werden erst ab 2027 ermittelt.</p></div>`;
+}
+
+function lifetimeTravelHtml(){
+ const a=lifetimeTravelStats(HISTORICAL_TRIPS,remoteTrips,state.days,remotePlayers);
+ const record=(label,rows,key,unit)=>`<div class="course-summary"><b>${label}</b>${rows.length?rows.map(r=>`<div>${esc(r.name)} · ${esc(r.course)} · ${esc(r.season)} <b>${fmt(r[key])} ${unit}</b></div>`).join(''):'<div class="muted">Noch kein Ergebnis</div>'}</div>`;
+ const cups=[...a.players].sort((x,y)=>(y.grossCups+y.netCups)-(x.grossCups+x.netCups)||x.name.localeCompare(y.name));
+ return `<div class="card hall-section"><h2>Ewige EGE-Reisestatistik</h2><p class="muted">${a.completedTrips} abgeschlossene Reisen · ${a.stations} gespielte Platzstationen · ${a.rounds} Einzelrunden · ${a.birdies} dokumentierte Birdies</p>
+ <h3>Pokalstatistik</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Brutto</th><th>Netto</th><th>Ges.</th></tr></thead><tbody>${cups.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.grossCups}</td><td>${p.netCups}</td><td class="total">${p.grossCups+p.netCups}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Spielerstatistik</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Runden</th><th>Ø Brutto</th><th>Bestes Brutto</th><th>Birdies</th></tr></thead><tbody>${[...a.players].sort((x,y)=>x.name.localeCompare(y.name)).map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.rounds}</td><td>${p.avgGross===null?'–':p.avgGross.toFixed(2).replace('.',',')}</td><td>${p.bestGross??'–'}</td><td>${p.birdies}</td></tr>`).join('')}</tbody></table></div>
+ <h3>Reiserekorde</h3>${record('Beste Brutto-Runde',a.bestGross,'gross','Schläge')}${record('Beste Netto-Stableford-Runde (historisch)',a.bestStableford,'stableford','Punkte')}${record('Beste Netto-Zählspielrunde (ab 2027)',a.bestNet,'netto','Schläge')}
+ <p class="muted">Historische Reisen 2022–2026 und gespeicherte offizielle Reiserunden ab 2027. Testspieltage 2026 ausgeschlossen. Brutto-Schläge und dokumentierte Birdies gemeinsam, Stableford und Netto-Schläge getrennt. Keine Addition mit Jahreschronik.</p></div>`;
 }
