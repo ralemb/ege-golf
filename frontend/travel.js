@@ -92,7 +92,7 @@ function viewHall(){
  const official=remoteTrips.filter(t=>t.season!=='2026').sort((a,b)=>b.season.localeCompare(a.season));
  return `<div class="card travel-hero"><h2>EGE-Ruhmeshalle</h2><p>Unsere Reisen, Pokale und besonderen Erfolge</p></div>
  <div class="card hall-section"><h2>EGE-Reisen · Chronik</h2>${historicalTravelHtml()}${official.length?official.map(t=>{const calc=travelStandings(t,state.days);return `<details class="pcard"><summary><b>${esc(t.season)} · ${calc.completed}/${calc.planned} Runden</b></summary><p>Brutto-Pokal: ${calc.grossWinner?esc(travelPlayerName(calc.grossWinner)):'–'}<br>Netto-Pokal: ${calc.netWinner?esc(travelPlayerName(calc.netWinner)):'–'}</p><p><b>Golfplätze</b></p>${t.rounds.map(r=>'<div class="course-summary">'+esc(r.courseSnapshot.name)+' · '+fmtDate(r.date)+'</div>').join('')}${travelCupTable('Brutto',calc.brutto,'brutto',calc.grossWinner,t,calc)}${travelCupTable('Netto',calc.netto,'netto',calc.netWinner,t,calc)}${travelStatsHtml(t)}</details>`;}).join(''):'<p class="muted">Neue offizielle Reisen erscheinen hier automatisch.</p>'}</div>
- <div class="card"><h2>Jahreschronik</h2><p class="muted">Historische Birdie-Bälle-Sieger und verfügbare Jahresstatistiken folgen. Offizielle Jahreswertung ab 2027.</p></div>
+ ${historicalYearsHtml()}
  <div class="card"><h2>Meilensteine</h2><p><b>Hole-in-One · Ramon</b></p><p>14.08.2023 · Bahn 12 · Vestischer Golfclub Recklinghausen</p><p class="muted">Zeuge: Claus Ackfeld</p></div>`;
 }
 
@@ -107,4 +107,10 @@ function historicalTravelHtml(){
  <h3>Historische Pokalstatistik</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Brutto</th><th>Netto</th><th>Ges.</th></tr></thead><tbody>${totals.sort((a,b)=>b.grossCups+b.netCups-a.grossCups-a.netCups).map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.grossCups}</td><td>${p.netCups}</td><td class="total">${p.grossCups+p.netCups}</td></tr>`).join('')}</tbody></table></div>
  <h3>Historische Reisestatistik</h3><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Runden</th><th>Ø Brutto</th><th>Bestes Brutto</th><th>Birdies</th></tr></thead><tbody>${totals.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.rounds}</td><td>${p.avg.toFixed(2).replace('.',',')}</td><td>${p.best}</td><td>${p.birdies}</td></tr>`).join('')}</tbody></table></div>
  <p class="muted">Historische Ergebnisse bleiben getrennt von der offiziellen Jahreswertung. Fehlende Ereignisdaten werden nicht als null interpretiert.</p>`;
+}
+
+function historicalYearsHtml(){
+ return `<div class="card"><h2>Jahreschronik</h2><p class="muted">Originalwertungen 2022–2026 · keine rückwirkende EGE-Jahreswertung. Reiseereignisse können in diesen Jahreszahlen bereits enthalten sein.</p>
+ ${[...HISTORICAL_YEARS].reverse().map(t=>`<details class="pcard"><summary><b>${esc(t.season)}</b> · Birdie-Bälle: ${esc(t.birdieLeaders.join(' & '))}</summary><p class="muted">${esc(t.rule)} · Gleichstände bleiben erhalten.</p><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Spiele</th><th>Siege</th><th>Birdie-Pkt.</th><th>${esc(t.penaltyLabel)}</th>${t.season==='2026'?'<th>Longest + Nearest</th>':''}</tr></thead><tbody>${t.players.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${fmt(p.rounds)}</td><td>${fmt(p.wins)}</td><td>${fmt(p.birdiePoints)}</td><td>${fmt(p.penalties)}</td>${t.season==='2026'?'<td>'+(p.nearestLongest===null?'–':fmt(p.nearestLongest))+'</td>':''}</tr>`).join('')}</tbody></table></div><p class="muted">Quelle: ${esc(t.source)}, Seite ${t.sourcePage}. – = nicht dokumentiert.</p></details>`).join('')}
+ <p class="muted">Offizielle EGE-Jahressieger werden erst ab 2027 ermittelt.</p></div>`;
 }
