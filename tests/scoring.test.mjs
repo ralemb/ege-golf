@@ -36,3 +36,18 @@ test('Highlights: leere Saison, aktive Spieler mit null Punkten',()=>{
  assert.equal(run('return highlights("2027").length'),4);
  assert.equal(run('return highlights("2027").every(r=>r.total===0)'),true);
 });
+
+test('Stechen: alle Erstplatzgleichstände, Punkte bleiben erhalten',()=>{
+ const cases=[[2,[72,72],[3,0]],[3,[72,72,72],[4,1,1]],[4,[72,72,75,78],[6,4,2,0]],[4,[72,72,72,78],[6,3,3,0]],[4,[72,72,72,72],[6,2,2,2]]];
+ for(const [n,scores,expected] of cases){
+  const result=run('CONFIG.PLACE_POINTS={2:[3,0],3:[4,2,0],4:[6,4,2,0]};return computeDay({mode:"brutto",playoffWinner:"0",players:'+JSON.stringify(scores.map((brutto,i)=>({name:String(i),brutto})))+'}).map(r=>[r.place,r.placePts,r.net,!!r.playoffWon])');
+  assert.deepEqual(result.map(r=>r[1]),expected);assert.deepEqual(result.map(r=>r[2]),scores);
+  assert.equal(result.filter(r=>r[0]===1).length,1);assert.equal(result.filter(r=>r[3]).length,1);
+ }
+});
+test('Stechen: Netto, ungültiger Gewinner, Gleichstand auf Platz zwei',()=>{
+ const day={mode:'netto',players:[{name:'A',brutto:80,vorgabe:8},{name:'B',brutto:85,vorgabe:10},{name:'C',brutto:90,vorgabe:15},{name:'D',brutto:90,vorgabe:12}],playoffWinner:'B'};
+ assert.deepEqual(run('return computeDay('+JSON.stringify(day)+').map(r=>[r.place,r.placePts])'),[[1,6],[2,3],[2,3],[4,0]]);
+ day.players[1].vorgabe=13;day.playoffWinner='B';
+ assert.deepEqual(run('return computeDay('+JSON.stringify(day)+').map(r=>[r.place,r.placePts])'),[[2,4],[1,6],[3,2],[4,0]]);
+});
