@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0-beta.13';
+const APP_VERSION = '0.3.0-beta.14';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -416,6 +416,8 @@ function bindCourseHandicapAdmin(){
    $('#course_add').onclick=()=>{if(draft.length>=200)return;draft.push({id:newId(),name:'',variant:'1–18',holes:18,par:72,cr:'',slope:'',active:true,regular:state.view!=='travel',travel:state.view==='travel'});draw();};
  };
  draw();
+ const import2027=$('#course_import_2027');
+ if(import2027)import2027.onclick=()=>{const missing=TRAVEL_2027_PROPOSAL.filter(r=>!draft.some(c=>c.id===r.id));if(draft.length+missing.length>200){alert('Zu viele Golfplätze.');return;}missing.forEach(r=>draft.push({id:r.id,name:r.name,variant:'18 Loch · Herren '+r.tee,holes:18,par:r.par,cr:r.cr,slope:r.slope,active:true,regular:false,travel:true}));draw();alert(missing.length?missing.length+' Reiseplätze zum Entwurf hinzugefügt. Bitte prüfen und speichern.':'Alle vier Reiseplätze sind bereits vorhanden.');};
  save.onclick=()=>{
    const password=pw.value;pw.value='';
    if(!password){alert('Bitte Admin-Passwort eingeben.');return;}
