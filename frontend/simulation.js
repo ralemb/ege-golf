@@ -38,7 +38,7 @@ function simGenerate({seed=1,scenario='realistic',counts,weights,skill=[0,0,0,0]
  });
 }
 function simRules(best=8,base=CONFIG){
- return {...base,BEST_N:best,PLACE_POINTS:{2:[3,0],3:[4,2,0],4:[6,4,2,0]},SPECIAL_POINTS:{2:0,3:1,4:2},SPECIALS_ALWAYS_COUNT:false,EXTRAS:[{key:'birdie',pts:1},{key:'eagle',pts:5},{key:'ass',pts:5},{key:'lady',pts:-1},{key:'vierputt',pts:-1},{key:'zehner',pts:-1},{key:'strafe',pts:-1}]};
+ return {...base,BEST_N:best,PLACE_POINTS:{2:[3,0],3:[4,2,0],4:[6,4,2,0]},SPECIAL_POINTS:{2:0,3:1,4:2},SPECIALS_ALWAYS_COUNT:false,EXTRAS:[{key:'birdie',pts:1},{key:'eagle',pts:5},{key:'ass',pts:10},{key:'lady',pts:-1},{key:'vierputt',pts:-1},{key:'zehner',pts:-1},{key:'strafe',pts:-1}]};
 }
 function simStandings(days,rules){
  const rows=SIM_NAMES.map(name=>({name,games:0,wins:0,bonus:0,malus:0,always:0,net:0,list:[],sizes:{2:0,3:0,4:0}}));
