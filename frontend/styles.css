@@ -368,3 +368,23 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .major-round .btn{margin-top:7px}
 
 .admin-footer-link{display:block;margin:10px auto 4px;padding:8px 12px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* Compact course administration */
+.course-group-title{font-size:12px;letter-spacing:.04em;color:#00599b;margin:18px 0 7px;text-transform:uppercase}
+.course-editor-card{border:1px solid #dddcd5;border-radius:8px;margin:6px 0;background:#fff;overflow:hidden}
+.course-editor-card>summary{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;list-style:none}
+.course-editor-card>summary::-webkit-details-marker{display:none}
+.course-editor-card>summary>span:first-child{flex:1;min-width:0}
+.course-editor-card>summary b{display:block;color:#00599b;font-size:14px;overflow-wrap:anywhere}
+.course-editor-card>summary small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.course-editor-card>summary:after{content:'›';color:#00599b;font-size:22px;line-height:1}
+.course-editor-card[open]>summary:after{transform:rotate(90deg)}
+.course-editor-card[open]>summary{background:#edf3f8;border-bottom:1px solid #dddcd5}
+.course-editor-tags{font-size:10px;color:#87671e;font-weight:600}
+.course-editor-fields{padding:12px}
+.course-rating-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.course-rating-grid input{min-width:0;width:100%;box-sizing:border-box}
+.course-editor-actions{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.course-remove{color:#a03939}
+#course_add{margin-top:12px}
+@media(max-width:370px){.course-rating-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
