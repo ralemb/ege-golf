@@ -40,7 +40,9 @@ function decodeSnapshot(data) {
     remoteCourses=Array.isArray(data.courses)?data.courses:[];
     remoteDefaultCourseId=data.defaultCourseId||null;
     const r=data.rules.v1;
-    CONFIG.BEST_N=r.best_n; CONFIG.PLACE_POINTS=r.place_points; CONFIG.SPECIAL_POINTS=r.special_points; CONFIG.SPECIAL_COUNT=r.special_count; CONFIG.SPECIALS_ALWAYS_COUNT=r.specials_always_count; CONFIG.EXTRAS.forEach(x=>x.pts=r.extras[x.key]);
+    CONFIG.BEST_N=r.best_n; CONFIG.PLACE_POINTS=r.place_points; CONFIG.SPECIAL_POINTS=r.special_points; CONFIG.SPECIAL_COUNT=r.special_count; CONFIG.SPECIALS_ALWAYS_COUNT=r.specials_always_count; CONFIG.EXTRAS=CONFIG.EXTRAS.filter(x=>x.key!=='zehner');
+    if(data.tennerEnabled===true&&typeof r.extras.zehner==='number')CONFIG.EXTRAS.splice(CONFIG.EXTRAS.findIndex(x=>x.key==='strafe'),0,{key:'zehner',label:'10er',short:'10er',pts:r.extras.zehner});
+    CONFIG.EXTRAS.forEach(x=>x.pts=r.extras[x.key]);
     CONFIG.PLAYERS=remotePlayers.filter(p=>p.active).map(p=>p.name);
     const days=data.days.map(d=>({...d,players:d.players.map(p=>({...p,name:playerName(p.playerId)})),specials:d.specials.map(s=>({...s,winner:s.winner?playerName(s.winner):''}))}));
 
