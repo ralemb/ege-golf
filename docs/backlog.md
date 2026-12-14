@@ -74,3 +74,11 @@ Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, ad
 - Historische Daten separat speichern, nicht in produktive Spieltage oder Best 8 importieren. Ewige Statistiken mit dokumentierter Abdeckung und ohne Doppelzählung von Reiseereignissen, die bereits in Jahresaggregaten enthalten sein könnten. Testjahr 2026 nicht als offizielle App-Ergebnisse importieren; echte historische 2026-Daten separat zulässig.
 - Importformat erst nach Sichtung der Originaldaten festlegen. Historische Sieger, Daten und Detailgrad nicht voraussetzen. Keine historischen Daten bisher importiert.
 - Golfplätze: unabhängig auswählbare Kennzeichnungen reguläre Spieltage/EGE-Reise vorgeschlagen; in beiden Menüs ausgeblendete Plätze bleiben für historische Referenzen erhalten. Umsetzung noch offen.
+
+## Historische Reisechronik – bestätigte Ergänzungen
+- Reisenamen: 2022 Bremen, 2023 Dänemark, 2024 OWL, 2025 Dänemark, 2026 OWL, 2027 Dänemark (geplant).
+- Vorläufig vom Nutzer bestätigte historische Brutto-/Netto-Pokalsieger: 2022 Ramon/Claus, 2023 Ramon/Claus, 2024 Ralf/Claus, 2025 Ramon/Ralf, 2026 Ramon/Claus; später korrigierbar.
+- Hole-in-One Ramon: 14.08.2023, Bahn 12, Vestischer Golfclub Recklinghausen (Schreibweise aus Kontext normalisiert), Zeuge Claus Ackfeld. Nicht als neue Wertungsrunde importieren.
+- 2025 Dänemark: geplante Finalrunde Benniksgaard ausgefallen, vierte Runde ausnahmsweise im GC Mülheim nachgeholt. Raw Data Mülheim ist korrekt. Historische Stableford-Wertung beibehalten.
+- Künftige Ausfälle: bei Ausfall einer der ersten drei Runden wird die Reise voraussichtlich verkürzt; Nachholung einer Finalrunde bleibt möglich. Keine automatische Löschung, Reiseplanung bewusst anpassen, Pokalberechtigung auf tatsächlich gewertete geplante Runden beziehen.
+- Historische Rohdaten aus Dreiball.pdf noch nicht importiert; Originalwerte und Summen vor Import prüfen. Reisechronik im Vordergrund. Menüicons: goldene Linien-Symbole Pokal und Säulentempel, gleich groß.
