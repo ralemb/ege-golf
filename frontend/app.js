@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.35';
+const APP_VERSION = '0.2.36';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -34,10 +34,12 @@ function render() {
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
   const readOnly=state.loading||remoteRevision===null;
   if(state.loading&&!snapshotInfo){app.innerHTML='<div class="banner ok" role="status">Aktuelle Spielstände werden geladen …</div><div class="spinner"></div>';return;}
-  html += `<div class="banner storage-status ${readOnly?"warn":"ok"}" role="status">${state.loading?"Aktualisiere … · letzter bestätigter Stand":readOnly?"Keine Verbindung · letzter bestätigter Stand":'<span class="storage-full">Gemeinsamer Google-Speicher · Datenstand </span><span class="storage-short">✓ Synchronisiert · </span>'+remoteRevision}${readOnly&&snapshotInfo?" · "+new Date(snapshotInfo.at).toLocaleString("de-DE"):""} ${state.loading?"":'<button class="btn small ghost" data-reload>Aktualisieren</button>'}</div>`;
+  const storageStatus = `<div class="banner storage-status ${readOnly?"warn":"ok"}" role="status">${state.loading?"Aktualisiere … · letzter bestätigter Stand":readOnly?"Keine Verbindung · letzter bestätigter Stand":'<span class="storage-full">Gemeinsamer Google-Speicher · Datenstand </span><span class="storage-short">✓ Synchronisiert · </span>'+remoteRevision}${readOnly&&snapshotInfo?" · "+new Date(snapshotInfo.at).toLocaleString("de-DE"):""} ${state.loading?"":'<button class="btn small ghost" data-reload>Aktualisieren</button>'}</div>`;
+  if(readOnly)html += storageStatus;
   if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
   html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings })[state.view]();
+  if(!readOnly)html += '<footer class="storage-footer" aria-label="Synchronisierungsstatus">'+storageStatus+'</footer>';
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
   if (state.view === 'settings') bindSettings();
