@@ -27,8 +27,8 @@ const CONFIG = {
     { key: 'birdie',   label: 'Birdies',            short: 'Birdie',  pts: 2 },
     { key: 'eagle',    label: 'Eagles',             short: 'Eagle',   pts: 6 },
     { key: 'ass',      label: 'Hole-in-One', short: 'Hole-in-One', pts: 20 },
-    { key: 'lady',     label: 'Ladies',             short: 'Lady',    pts: -2 },
-    { key: 'vierputt', label: 'Vierputts',          short: 'Vierputt',pts: -2 },
+    { key: 'lady',     label: 'Lady',             short: 'Lady',    pts: -2 },
+    { key: 'vierputt', label: '4-Putt',          short: '4-Putt',pts: -2 },
     { key: 'strafe',   label: 'Andere Strafen',     short: 'Strafe',  pts: -2 }
   ]
 };
