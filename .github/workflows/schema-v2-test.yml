@@ -1,0 +1,13 @@
+name: Schema v2 Migrationstests
+on:
+  push:
+    paths: ['planning/schema-v2*', '.github/workflows/schema-v2-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test planning/schema-v2.test.js
