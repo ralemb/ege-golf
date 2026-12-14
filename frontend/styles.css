@@ -242,3 +242,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .beta-ribbon .beta-dot{width:5px;height:5px;border-radius:50%;background:#fff;opacity:.8}
 .beta-ribbon #betaVersion{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 @media(max-width:600px){.beta-ribbon{margin-left:-12px;margin-right:-12px}}
+
+/* Quiet sync status below page content; offline/errors remain prominent above. */
+.storage-footer{border-top:1px solid var(--line);margin-top:20px;padding:8px 0 4px;color:var(--muted)}
+.storage-footer .storage-status{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;background:transparent;color:var(--muted);padding:0;margin:0;font-size:12px;border-radius:0}
+.storage-footer .storage-full{display:none}.storage-footer .storage-short{display:inline}
+.storage-footer .btn{background:transparent;color:var(--green);font-size:12px;min-height:44px;padding:4px 8px}
