@@ -335,3 +335,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hall-stat-info{font-size:11px;color:var(--muted);margin-top:14px}.hall-stat-info p{margin-bottom:0}
 @media(min-width:601px){.hall-lifetime .hall-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.hall-player-compare th,.hall-player-compare td{padding:8px 3px;font-size:11px}.hall-player-compare thead th{font-size:11px}.hall-player-compare tbody th{font-size:11px}.hall-record-label{font-size:12px}}
+
+/* Historical annual chronicle: same calm cards and gold accents as travel. */
+.hall-years h2{color:#00599b;margin-bottom:4px}
+.hall-year .hall-trip-title small{font-size:12px}
+.hall-year-winner{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid #dfc58b;border-radius:9px;padding:12px 10px;margin-bottom:14px}
+.hall-year-trophy{color:#b38a32;border-right:1px solid #dfc58b;padding-right:8px}.hall-year-trophy svg{display:block;width:25px;height:25px}
+.hall-year-winner small{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+.hall-year-winner strong{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.hall-year-points{text-align:right;color:#87671e}.hall-year-points b{display:block;font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
+.hall-year-table{table-layout:fixed;font-variant-numeric:tabular-nums}
+.hall-year-table th:first-child{width:32%}.hall-year-table th,.hall-year-table td{padding:9px 6px;font-size:13px}.hall-year-table th{font-size:11px;white-space:normal;letter-spacing:0}
+.hall-year-table tr:last-child td{border-bottom:0}.hall-year-table tr.hall-score-winner td{background:#fcf7e9;font-weight:700}
+.hall-year[open] .hall-trip-title small{display:none}
+@media(max-width:600px){.hall-year-table th,.hall-year-table td{padding:8px 5px}.hall-year-table th{font-size:10px}.hall-year-winner{gap:7px;padding:10px 8px}.hall-year-winner strong{font-size:16px}}
