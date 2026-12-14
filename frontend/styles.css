@@ -257,3 +257,5 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #nav .travel-nav{grid-column:span 3} @media(max-width:760px){#nav .travel-nav{grid-column:1/3}#nav .hall-nav{grid-column:3/4}#nav .travel-nav{font-size:13px}} .hall-section{border-top:2px solid #bca365}
 
 @media(max-width:760px){#nav .travel-nav,#nav .hall-nav{grid-column:auto}#nav{grid-template-columns:repeat(6,minmax(0,1fr))}#nav button{grid-column:span 2}#nav .travel-nav,#nav .hall-nav{grid-column:span 3}}
+
+#nav .travel-nav{display:flex;align-items:center;justify-content:center;gap:6px;color:#fff}.travel-menu-icon{width:17px;height:17px;color:#e1c77a;flex:none;vertical-align:middle}
