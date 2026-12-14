@@ -236,7 +236,13 @@ function mutate_(c,db,s,b) {
     case 'updateCourses': {
       if(setting_(next,'schema_version')==='1'||!Array.isArray(b.courses)||b.courses.length<1||b.courses.length>200)fail_('Ungültige Platzliste.');
       const rows=b.courses.map(p=>{const r=courseRow_(p);if(Number(setting_(next,'schema_version'))>=6){if(typeof p.regular!=='boolean'||typeof p.travel!=='boolean'||(p.travel&&p.holes!==18))fail_('Ungültige Platzkennzeichnung.');r[7]=p.regular||p.travel;r.push(p.regular,p.travel);}return r;}),ids=new Set(rows.map(r=>r[0]));
-      if(ids.size!==rows.length||next.Golfplätze.some(r=>!ids.has(r[0])))fail_('Ungültige Platzliste: bestehende Plätze nur deaktivieren.');
+      if(ids.size!==rows.length)fail_('Ungültige Platzliste: doppelte IDs.');
+      const removed=next.Golfplätze.filter(r=>!ids.has(r[0])).map(r=>r[0]);
+      const allowed=b.deleteCourseIds===undefined?[]:b.deleteCourseIds;
+      if(!Array.isArray(allowed)||new Set(allowed).size!==allowed.length||allowed.length!==removed.length||removed.some(id=>!allowed.includes(id)))fail_('Ungültige Platzliste: Löschung ausdrücklich bestätigen.');
+      const referenced=new Set(next.Spieltage.map(r=>r[10]).filter(Boolean));
+      (next.Reisen||[]).forEach(r=>JSON.parse(r[2]).rounds.forEach(q=>referenced.add(q.courseId)));
+      if(removed.some(id=>referenced.has(id)||id===setting_(next,'standard_platz_id')))fail_('Ungültige Platzliste: verwendete Plätze oder Standardplatz nur archivieren bzw. Standardplatz zuerst ändern.');
       const home=id_(b.defaultCourseId);
       if(!rows.some(r=>r[0]===home&&r[7]&&(r.length<10||r[8])))fail_('Ungültiger Standardplatz.');
       next.Golfplätze=rows;setSetting_(next,'standard_platz_id',home);break;
