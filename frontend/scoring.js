@@ -8,7 +8,7 @@ function playoffCandidates(day){
 }
 function computeDay(day, rules = CONFIG) {
   const n = day.players.length;
-  const table = rules.PLACE_POINTS[n] || [];
+  const table = (rules.PLACE_POINTS[n] || []).map(p => p * (day.tripId && day.majorFactor===1.5 ? 1.5 : 1));
   const rows = day.players.map(p => ({
     ...p,
     net: num(p.brutto) - (day.mode === 'netto' ? num(p.vorgabe) : 0)
