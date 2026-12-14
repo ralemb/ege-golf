@@ -1,4 +1,11 @@
 // Explicit rule configuration enables historical calculations without changing global defaults.
+function playoffCandidates(day){
+ if(!day||!Array.isArray(day.players)||day.players.length<2||day.players.some(p=>p.brutto==null||String(p.brutto).trim()===''||!Number.isInteger(Number(p.brutto))||Number(p.brutto)<1||Number(p.brutto)>500||(day.mode==='netto'&&(p.vorgabe==null||String(p.vorgabe).trim()===''||!Number.isFinite(Number(p.vorgabe))))))return [];
+ const score=p=>Number(p.brutto)-(day.mode==='netto'?Number(p.vorgabe):0);
+ const best=Math.min(...day.players.map(score));
+ const candidates=day.players.filter(p=>score(p)===best).map(p=>p.name);
+ return candidates.length>1?candidates:[];
+}
 function computeDay(day, rules = CONFIG) {
   const n = day.players.length;
   const table = rules.PLACE_POINTS[n] || [];
@@ -15,6 +22,14 @@ function computeDay(day, rules = CONFIG) {
     const avg = slice.reduce((s, x) => s + x, 0) / (slice.length || 1);
     for (let k = i; k <= j; k++) { sorted[k].place = i + 1; sorted[k].placePts = avg; sorted[k].tied = j > i; }
     i = j + 1;
+  }
+  const candidates=playoffCandidates(day);
+  if(candidates.includes(day.playoffWinner)){
+    const winner=rows.find(r=>r.name===day.playoffWinner);
+    winner.place=1;winner.placePts=table[0];winner.tied=false;winner.playoffWon=true;
+    const remaining=table.slice(1,candidates.length);
+    const shared=remaining.reduce((a,b)=>a+b,0)/remaining.length;
+    rows.filter(r=>r!==winner&&candidates.includes(r.name)).forEach(r=>{r.place=2;r.placePts=shared;r.tied=candidates.length>2;});
   }
   const sp = n >= 3 ? (rules.SPECIAL_POINTS[n] || 0) : 0;
   rows.forEach(r => {
