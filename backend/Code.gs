@@ -103,12 +103,39 @@ function courseRow_(p){
  return [id_(p.id),str_(p.name,120,false),str_(p.variant,80,false),p.holes,par,cr,integer_(p.slope,55,155),p.active];
 }
 
+function courseHandicap_(hcpi,c){
+ const h=hcpiValue_(hcpi);if(h==='')fail_('Ungültiger Handicap-Index.');
+ const index=c.holes===9?Math.round(h*5)/10:h;
+ return Math.round(index*c.slope/113+c.cr-c.par+1e-10);
+}
+function attachRoundMetadata_(s,d,old,x){
+ const historical=old&&old[10];
+ if(!d.courseId){
+   if(historical||old&&old[11])fail_('Spieltag benötigt die neue App-Version.');
+   x.day.push('','');x.results.forEach(e=>e.push('','',''));return;
+ }
+ const cid=id_(d.courseId);
+ let course;
+ if(historical===cid&&old[11])course=JSON.parse(old[11]);
+ else {const row=s.Golfplätze.find(c=>c[0]===cid&&c[7]===true);if(!row)fail_('Ungültiger Golfplatz.');course={...coursePublic_(row),ratingCategory:'Herren Gelb',formulaVersion:'DGV-2024-6.1'};}
+ x.day[2]=course.name+' · '+course.variant;
+ x.day.push(cid,JSON.stringify(course));
+ x.results.forEach((e,i)=>{
+   const p=d.players[i];
+   if(!Object.prototype.hasOwnProperty.call(p,'hcpi')||typeof p.manualHandicap!=='boolean')fail_('Spieltag benötigt Handicap-Angaben.');
+   const hcpi=hcpiValue_(p.hcpi);
+   const calculated=hcpi===''?'':courseHandicap_(hcpi,course);
+   if(p.manualHandicap){e[3]=integer_(p.vorgabe,-100,150);}
+   else {if(calculated===''&&d.mode==='netto')fail_('Ungültiger Handicap-Index: manuelle Vorgabe erforderlich.');e[3]=calculated===''?0:calculated;}
+   e.push(hcpi,calculated,p.manualHandicap);
+ });
+}
 function public_(s) {
   const versions=Object.create(null); [...new Set(s.Regeln.map(r=>r[0]))].forEach(v=>versions[v]=rules_(s,v));
-  return {ok:true,schemaVersion:Number(setting_(s,'schema_version')),courses:(s.Golfplätze||[]).map(coursePublic_),defaultCourseId:s.Einstellungen.find(r=>r[0]==='standard_platz_id')?.[1]||null,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
+  return {ok:true,schemaVersion:Number(setting_(s,'schema_version')),roundMetadata:setting_(s,'schema_version')==='2',courses:(s.Golfplätze||[]).map(coursePublic_),defaultCourseId:s.Einstellungen.find(r=>r[0]==='standard_platz_id')?.[1]||null,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
     players:s.Spieler.map(r=>({id:r[0],name:r[1],active:r[2]===true,hcpi:r[3]===''||r[3]==null?null:r[3]})),
-    days:s.Spieltage.filter(r=>!r[9]).map(r=>({id:r[0],date:String(r[1]).slice(0,10),course:r[2],mode:r[3],specials:JSON.parse(r[4]),ruleVersion:r[5],revision:Number(r[6]),createdAt:r[7],updatedAt:r[8],
-      players:s.Ergebnisse.filter(e=>e[0]===r[0]).map(e=>Object.assign({playerId:e[1],brutto:e[2],vorgabe:e[3]},Object.fromEntries(EXTRAS.map((k,i)=>[k,e[i+4]]))))}))};
+    days:s.Spieltage.filter(r=>!r[9]).map(r=>({id:r[0],date:String(r[1]).slice(0,10),course:r[2],mode:r[3],specials:JSON.parse(r[4]),ruleVersion:r[5],revision:Number(r[6]),createdAt:r[7],updatedAt:r[8],courseId:r[10]||null,courseSnapshot:r[11]?JSON.parse(r[11]):null,
+      players:s.Ergebnisse.filter(e=>e[0]===r[0]).map(e=>Object.assign({playerId:e[1],brutto:e[2],vorgabe:e[3],hcpi:e[10]===''||e[10]==null?null:e[10],calculatedHandicap:e[11]===''||e[11]==null?null:e[11],manualHandicap:typeof e[12]==='boolean'?e[12]:null},Object.fromEntries(EXTRAS.map((k,i)=>[k,e[i+4]]))))}))};
 }
 function snapshot_(folder,s,label) {
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
@@ -184,8 +211,7 @@ function mutate_(c,db,s,b) {
       if(old&&old[9])fail_('Spieltag wurde gelöscht.');
       const x=dayRows_(next,b.day,old,nr,now);
       if(setting_(next,'schema_version')==='2'){
-        if(old&&(old[10]||old[11]||next.Ergebnisse.some(e=>e[0]===target&&e.slice(10).some(v=>v!==''))))fail_('Spieltag benötigt die neue App-Version.');
-        x.day.push('','');x.results.forEach(e=>e.push('','',''));
+        attachRoundMetadata_(next,b.day,old,x);
       }
       next.Spieltage=next.Spieltage.filter(r=>r[0]!==target).concat([x.day]);
       next.Ergebnisse=next.Ergebnisse.filter(r=>r[0]!==target).concat(x.results);break;
