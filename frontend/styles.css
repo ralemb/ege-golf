@@ -211,3 +211,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .entry-player-card{--player-pad:12px;padding:var(--player-pad);margin-bottom:20px;border:1px solid #d5e0e9;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.06)}
 .entry-player-card:last-child{margin-bottom:0}
 .entry-player-card .name{margin:calc(-1 * var(--player-pad)) calc(-1 * var(--player-pad)) 14px;padding:12px var(--player-pad);background:var(--green-soft);color:var(--green);border-bottom:1px solid #c6d9e8;border-left:4px solid var(--green);border-radius:11px 11px 0 0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+
+/* Special contests are fixed labels; only the winner is editable. */
+.entry-special-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.entry-special-row:last-child{border-bottom:0;padding-bottom:0}
+.entry-special-name{color:var(--green);font-weight:700;align-self:center;overflow-wrap:anywhere}
+.entry-special-row label.f{min-width:0}
+.entry-special-row select{min-width:0;max-width:100%}

@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.30';
+const APP_VERSION = '0.2.31';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -213,9 +213,9 @@ function viewEntry() {
     });
     h += `</div>`;
     if (n >= 3) {
-      h += `<div class="card"><h2>Nearest/Longest</h2>${f.specials.map((s, i) => `<div class="row" style="margin-bottom:10px">
-        <label class="f">Nearest/Longest ${i + 1}<input data-sp="${i}" data-spk="name" value="${esc(s.name)}"></label>
-        <label class="f">Gewinner<select data-sp="${i}" data-spk="winner"><option value="">– keiner –</option>${sel.map(nm => `<option ${s.winner === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label></div>`).join('')}</div>`;
+      h += `<div class="card"><h2>Nearest/Longest</h2>${f.specials.map((s, i) => `<div class="entry-special-row">
+        <div class="entry-special-name" id="special_name_${i}">${esc(s.name)}</div>
+        <label class="f">Gewinner<select aria-labelledby="special_name_${i}" data-sp="${i}" data-spk="winner"><option value="">– keiner –</option>${sel.map(nm => `<option ${s.winner === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label></div>`).join('')}</div>`;
     }
     h += `<div class="card"><h2>Vorschau</h2><div id="preview"></div>
       <div class="row" style="margin-top:14px"><button class="btn block" id="f_save">${f._edit ? 'Änderungen speichern' : 'Spieltag speichern'}</button>
@@ -284,7 +284,7 @@ function bindEntry() {
     p[k] = Math.max(0, num(p[k]) + +b.dataset.d);
     $(`#c_${b.dataset.i}_${k}`).textContent = p[k]; upd();
   });
-  document.querySelectorAll('[data-sp]').forEach(el => el.oninput = el.onchange = () => { f.specials[+el.dataset.sp][el.dataset.spk] = el.value; upd(); });
+  document.querySelectorAll('select[data-sp][data-spk="winner"]').forEach(el => el.onchange = () => { f.specials[+el.dataset.sp].winner = el.value; upd(); });
   const cancel = $('#f_cancel'); if (cancel) cancel.onclick = () => { state.form = null; setView('days'); };
   const save = $('#f_save');
   if (save) save.onclick = async () => {
