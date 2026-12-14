@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0-beta.19';
+const APP_VERSION = '0.3.0-beta.20';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -98,8 +98,10 @@ function viewDays() {
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
     const rows = computeDay(d).sort((a, b) => a.place - b.place || a.net - b.net || b.dayPts - a.dayPts || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
-    return `<div class="card match-day-card">
-      <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}${d.tripId?' · EGE-Reise':''}</h3>
+    const trip=d.tripId?remoteTrips.find(t=>t.id===d.tripId):null;
+    const round=trip?trip.rounds.findIndex(r=>r.id===d.tripRoundId)+1:0;
+    return `<div class="card match-day-card${d.tripId?' major-day-card':''}">
+      <div class="dayhead"><div>${d.tripId?`<div class="major-day-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0ZM7 5H3v3a5 5 0 0 0 5 5M17 5h4v3a5 5 0 0 1-5 5M12 15v5M7 21h10"/></svg> EGE-Major${round?' · Runde '+round:''}${trip?.name?' · '+esc(trip.name):''}</div>`:''}<h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
       <div class="day-results">
