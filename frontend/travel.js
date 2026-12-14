@@ -90,7 +90,7 @@ function travelHallHtml(){
 
 function viewHall(){
  const official=remoteTrips.filter(t=>Number(t.season)>=2027).sort((a,b)=>b.season.localeCompare(a.season));
- return `<div class="card travel-hero"><h2>EGE-Ruhmeshalle</h2><p>Unsere Reisen, Pokale und besonderen Erfolge</p></div>
+ return `${hallHonoursHtml()}
  <div class="card hall-section hall-chronicle"><h2>EGE-Reisen · Chronik</h2>${official.length?official.map(t=>{const calc=travelStandings(t,state.days);return `<details class="pcard"><summary><b>${esc(t.season)} · ${calc.completed}/${calc.planned} Runden</b></summary><p>Brutto-Pokal: ${calc.grossWinner?esc(travelPlayerName(calc.grossWinner)):'–'}<br>Netto-Pokal: ${calc.netWinner?esc(travelPlayerName(calc.netWinner)):'–'}</p><p><b>Golfplätze</b></p>${t.rounds.map(r=>'<div class="course-summary">'+esc(r.courseSnapshot.name)+' · '+fmtDate(r.date)+'</div>').join('')}${travelCupTable('Brutto',calc.brutto,'brutto',calc.grossWinner,t,calc)}${travelCupTable('Netto',calc.netto,'netto',calc.netWinner,t,calc)}${travelStatsHtml(t)}</details>`;}).join(''):'<p class="muted">Neue offizielle Reisen erscheinen hier automatisch.</p>'}${historicalTravelHtml()}</div>
  ${lifetimeTravelHtml()}
  ${historicalYearsHtml()}
@@ -121,4 +121,17 @@ function lifetimeTravelHtml(){
  <details class="hall-subsection"><summary><b>Spielerstatistik</b></summary><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Runden</th><th>Ø Brutto</th><th>Bestes Brutto</th><th>Birdies</th></tr></thead><tbody>${[...a.players].sort((x,y)=>x.name.localeCompare(y.name)).map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${p.rounds}</td><td>${p.avgGross===null?'–':p.avgGross.toFixed(2).replace('.',',')}</td><td>${p.bestGross??'–'}</td><td>${p.birdies}</td></tr>`).join('')}</tbody></table></div>
  </details><h3>Reiserekorde</h3>${record('Beste Brutto-Runde',a.bestGross,'gross','Schläge')}${record('Beste Netto-Stableford-Runde (historisch)',a.bestStableford,'stableford','Punkte')}${record('Beste Netto-Zählspielrunde (ab 2027)',a.bestNet,'netto','Schläge')}
  <p class="muted">Historische Reisen 2022–2026 und gespeicherte offizielle Reiserunden ab 2027. Testspieltage 2026 ausgeschlossen. Brutto-Schläge und dokumentierte Birdies gemeinsam, Stableford und Netto-Schläge getrennt. Keine Addition mit Jahreschronik.</p></div>`;
+}
+
+function hallHonoursHtml(){
+ const entries=HISTORICAL_TRIPS.map(t=>({season:t.season,name:t.name,gross:t.grossWinner,net:t.netWinner}));
+ for(const t of remoteTrips.filter(t=>Number(t.season)>=2027)){
+  const c=travelStandings(t,state.days);if(!c.finished)continue;
+  entries.push({season:t.season,name:t.name||(String(t.season)==='2027'?'Dänemark':'–'),gross:c.grossWinner?travelPlayerName(c.grossWinner):null,net:c.netWinner?travelPlayerName(c.netWinner):null});
+ }
+ entries.sort((a,b)=>Number(b.season)-Number(a.season));
+ const trophy='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 7h18v13a9 9 0 0 1-18 0ZM15 10H7v5a9 9 0 0 0 9 9M33 10h8v5a9 9 0 0 1-9 9M24 29v10M15 42h18M18 39h12"/></svg>';
+ const holder=(key,label,style)=>{const t=entries.find(x=>x[key]);return `<div class="hall-holder ${style}"><div class="hall-trophy">${trophy}</div><div><div class="hall-holder-label">${label}</div><strong>${esc(t?.[key]||'–')}</strong><small>${t?'EGE-Reise '+esc(t.season)+' · '+esc(t.name):'Noch offen'}</small></div></div>`;};
+ return `<div class="card hall-section hall-honours"><h2>Aktuelle Titelträger</h2>${holder('gross','Brutto-Wanderpokal','hall-gold')}${holder('net','Netto-Wanderpokal','hall-silver')}</div>
+ <div class="card hall-section hall-honours"><h2>Ehrenliste der Reisen</h2><div class="scroll"><table class="hall-honour-table"><thead><tr><th class="l">Jahr</th><th class="l">Reise</th><th>Brutto</th><th>Netto</th></tr></thead><tbody>${entries.map(t=>`<tr><td class="l"><b>${esc(t.season)}</b></td><td class="l">${esc(t.name)}</td><td>${esc(t.gross||'–')}</td><td>${esc(t.net||'–')}</td></tr>`).join('')}</tbody></table></div></div>`;
 }
