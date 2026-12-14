@@ -57,3 +57,11 @@ Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, ad
 - Alle vier Reiserunden gehen als einzelne Spieltage in die Jahreswertung ein. Major-Faktor 1,5 ausschließlich für Platzierungspunkte (9/6/3/0 bei vier Spielern) ist ein Vorschlag, noch nicht beschlossen. Keine Aktivierung vor Freigabe. Behandlung Best 8, Jahres-Matchmodus (Brutto/Netto) und Pokalstechen abschließend abstimmen.
 - 2026 Testreise, 2027 erste offizielle Reise. Backend-Schema, Backups, Revisionen, Prüfung von Rundenzuordnungen und Regressionstests vor Veröffentlichung. Keine Produktivdaten ändern, bevor die Umsetzung geprüft ist.
 - Saisonvergleich nach erster echter Saison: Best 8 / 10 / alle, Anteil gezählter 2er-/3er-/4er-Matches und Zusatzpunkte; Rohdaten unverändert.
+
+## EGE-Reise – verbindlich bestätigte Regeln
+- Jahres-Matches immer Netto; Major-Faktor 1,5 nur auf Platzierungspunkte (bei vier Spielern 9/6/3/0); Sonderpunkte, Bonus/Malus unverändert. Best 8 bleibt wirksam.
+- Standard vier 18-Loch-Runden, Anzahl flexibel; alle vier Teilnehmer vorausgewählt, veränderbar. Reise-HCPI je Teilnehmer vor Beginn festschreiben, je Platz eigene Spielvorgabe.
+- Pokale aus Schlag-Summen, keine Punkte; nur Teilnehmer mit allen geplanten Runden sind pokalberechtigt. Absolvierte Runden zählen auch bei unvollständiger Reise zur Jahreswertung.
+- Brutto-Pokal zuerst vergeben; dessen Gewinner bleibt in der Netto-Tabelle sichtbar, ist jedoch vom Netto-Pokal ausgeschlossen. Bei Gleichstand der jeweils pokalberechtigten Führenden manuelles Stechen. Keine künstliche Änderung der Schlagzahlen.
+- Historische Pokalsieger später separat nachlieferbar; keine fiktiven Runden erzeugen.
+- Offene technische Randfälle: abgesagte Runden aus Planung entfernen nur ohne gespeichertes Ergebnis; bei Ergebnisänderungen gespeicherte Pokalentscheidung erneut validieren. Major-Faktor auch bei kleineren Reisematches als vorläufige Implementierungsannahme auf jeweilige Platzierungspunkte anwenden.
