@@ -314,3 +314,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hall-winner-dot{font-size:9px}
 .hall-source{font-size:10px;color:var(--muted);margin:8px 0 0}
 @media(max-width:600px){#nav button:not(.travel-nav){padding:6px 4px;font-size:13px;line-height:1.2}.hall-trip>.hall-trip-summary{padding:10px;gap:6px}.hall-trip-body{padding:9px}.hall-trip-title b{font-size:15px}.hall-trip .hall-round-count{font-size:10px}.hall-score-table th,.hall-score-table td{padding:7px 3px}.hall-score-table td:first-child{white-space:normal;overflow-wrap:anywhere}.hall-score-table td.total{font-size:13px}}
+
+/* Lifetime travel overview: same visual language as the honour list. */
+.hall-lifetime h2{color:#00599b;margin-bottom:4px}.hall-lifetime-caption{font-size:12px;color:var(--muted);margin:0 0 12px}
+.hall-lifetime .hall-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 20px}
+.hall-lifetime .hall-metrics>div{border:1px solid #dce5ed;background:#f3f7fa;padding:10px 6px}
+.hall-lifetime .hall-metrics strong{font-size:25px}.hall-lifetime .hall-metrics small{font-size:12px}
+.hall-lifetime .hall-stat-heading{color:#00599b;font-size:16px;margin:20px 0 10px}
+.hall-cup-balance,.hall-player-compare{table-layout:fixed;font-variant-numeric:tabular-nums}
+.hall-cup-balance th,.hall-cup-balance td{padding:9px 4px;text-align:center}.hall-cup-balance th:first-child,.hall-cup-balance td:first-child{text-align:left;width:31%}
+.hall-cup-balance thead th{background:#f1eee3;color:var(--ink)}.hall-cup-balance td.hall-cup-gold{background:#fcf7e9;color:#87671e;font-weight:700}.hall-cup-balance td.hall-cup-silver{background:#eff5fa;color:#416685;font-weight:700}
+.hall-cup-balance th svg{width:17px;height:17px;display:block;margin:0 auto 3px}.hall-cup-gold{color:#b38a32}.hall-cup-silver{color:#64829e}
+.hall-player-compare th:first-child{width:36%}.hall-player-compare thead th{background:var(--green);color:white;text-align:center;font-size:12px;text-transform:none;letter-spacing:0}
+.hall-player-compare thead th:first-child{text-align:left;border-radius:6px 0 0 0}.hall-player-compare thead th:last-child{border-radius:0 6px 0 0}
+.hall-player-compare tbody th{text-align:left;text-transform:none;letter-spacing:0;font-weight:500;line-height:1.3;color:var(--ink);white-space:normal}
+.hall-player-compare td{text-align:center}.hall-player-compare tbody tr:nth-child(even){background:#faf9f5}.hall-player-compare td.hall-stat-best{background:#e8f0f8;color:#00599b;font-weight:700}
+.hall-record-list{display:grid;gap:8px}.hall-record{border:1px solid;border-radius:9px;padding:10px 12px}.hall-record.hall-gold{border-color:#dfc58b}.hall-record.hall-silver{border-color:#b6c8dd}
+.hall-record-label{font-size:12px;color:var(--muted);margin-bottom:5px}.hall-record-result{display:flex;justify-content:space-between;align-items:center;gap:12px}.hall-record-result+ .hall-record-result{margin-top:7px;padding-top:7px;border-top:1px solid rgba(0,0,0,.08)}
+.hall-record-result strong{font-size:18px}.hall-record-result small{display:block;color:var(--muted);font-size:12px}.hall-record-value{text-align:right;flex:none}.hall-record-value b{display:block;font-size:28px;line-height:1.1;color:#00599b}.hall-record.hall-gold .hall-record-value b{color:#87671e}.hall-record-empty{font-size:12px;color:var(--muted);margin:0}
+.hall-stat-info{font-size:11px;color:var(--muted);margin-top:14px}.hall-stat-info p{margin-bottom:0}
+@media(min-width:601px){.hall-lifetime .hall-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.hall-player-compare th,.hall-player-compare td{padding:8px 3px;font-size:11px}.hall-player-compare thead th{font-size:11px}.hall-player-compare tbody th{font-size:11px}.hall-record-label{font-size:12px}}
