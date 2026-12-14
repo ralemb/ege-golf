@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.29';
+const APP_VERSION = '0.2.30';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -201,7 +201,7 @@ function viewEntry() {
   if (n >= 2 && n <= 5) {
     h += `<div class="card"><h2>Ergebnisse</h2>`;
     f.players.forEach((p, i) => {
-      h += `<div class="pcard"><div class="name">${esc(p.name)}</div>
+      h += `<div class="pcard entry-player-card"><div class="name">${esc(p.name)}</div>
         <div class="round-score-fields" style="margin-bottom:10px">
           <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
           ${f.mode==='netto'||f.courseId?`<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" ${f.courseId&&!p.manualHandicap?'readonly':''} placeholder="${f.courseId?'–':'0'}"></label>`:''}
