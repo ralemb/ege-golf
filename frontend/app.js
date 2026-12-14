@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.27';
+const APP_VERSION = '0.2.28';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -122,6 +122,7 @@ function bindDays() {
     if(state.mutating||state.fetching||remoteRevision===null)return;
     const d = state.days.find(x => x.id === b.dataset.edit);
     state.form = JSON.parse(JSON.stringify(d)); state.form._edit = true;
+    if(state.form.courseId)refreshHandicaps(state.form);
     setView('entry');
   });
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -179,10 +180,10 @@ function viewEntry() {
     h += `<div class="card"><h2>Ergebnisse</h2>`;
     f.players.forEach((p, i) => {
       h += `<div class="pcard"><div class="name">${esc(p.name)}</div>
-        <div class="row" style="margin-bottom:10px">
+        <div class="round-score-fields" style="margin-bottom:10px">
           <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
           ${f.mode==='netto'||f.courseId?`<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" ${f.courseId&&!p.manualHandicap?'readonly':''} placeholder="${f.courseId?'–':'0'}"></label>`:''}
-          ${f.courseId?`<label class="f">HCPI<input inputmode="decimal" data-hcpi-i="${i}" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" placeholder="–"></label><label class="course-check"><input type="checkbox" data-manual-i="${i}" ${p.manualHandicap?'checked':''}> Manuelle Vorgabe</label><span class="muted" data-calculated-i="${i}">Berechnet: ${p.calculatedHandicap??'–'}</span>`:''}
+          ${f.courseId?`<label class="f">HCPI<input inputmode="decimal" data-hcpi-i="${i}" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" placeholder="–"></label><label class="course-check"><input type="checkbox" data-manual-i="${i}" ${p.manualHandicap?'checked':''}> Manuelle Vorgabe</label><span class="muted" data-calculated-i="${i}">Berechnet: ${p.calculatedHandicap??'–'}</span>${!f._edit?`<button type="button" class="btn small ghost hcp-current-save" data-current-hcp="${i}">Als aktuellen HCPI speichern</button>`:''}`:''}
         </div>
         <div class="grid">${CONFIG.EXTRAS.map(x => `<div class="counter ${x.pts > 0 ? 'bonus' : 'malus'}">${esc(x.label)} (${signed(x.pts)})
           <div class="ctl"><button data-i="${i}" data-k="${x.key}" data-d="-1">−</button><span id="c_${i}_${x.key}">${num(p[x.key])}</span><button data-i="${i}" data-k="${x.key}" data-d="1">+</button></div></div>`).join('')}</div>
@@ -219,7 +220,7 @@ function bindEntry() {
   if($('#f_course_select'))$('#f_course_select').onchange=e=>{
    if(f._edit&&f.courseId&&!e.target.value){alert('Ein gespeicherter Platz kann nicht durch Freitext ersetzt werden.');render();return;}
    f.courseId=e.target.value||null;
-   const c=selectedCourse(f);if(c)f.course=c.name+' · '+c.variant;
+   const c=selectedCourse(f);if(c)f.course=c.name+' · '+c.variant;else{f.course='';f.players.forEach(p=>{if(!p.manualHandicap)p.vorgabe='';});}
    f.players.forEach(p=>{if(typeof p.manualHandicap!=='boolean')p.manualHandicap=false;});refreshHandicaps(f);render();
   };
   document.querySelectorAll('[data-hcpi-i]').forEach(el=>el.oninput=()=>{
@@ -227,6 +228,18 @@ function bindEntry() {
    p.hcpi=raw===''?null:/^[+-]?\d+(\.\d)?$/.test(raw)&&Math.abs(Number(raw))<=54?Number(raw):null;
    p._invalidHcpi=raw!==''&&p.hcpi===null;
    refreshHandicaps(f);const v=document.querySelector('input[data-i="'+i+'"][data-k="vorgabe"]');if(v&&!p.manualHandicap)v.value=p.vorgabe;const calc=document.querySelector('[data-calculated-i="'+i+'"]');if(calc)calc.textContent='Berechnet: '+(p.calculatedHandicap??'–');upd();
+  });
+  document.querySelectorAll('[data-current-hcp]').forEach(btn=>btn.onclick=async()=>{
+    if(state.mutating||state.fetching||remoteRevision===null)return;
+    const p=f.players[Number(btn.dataset.currentHcp)];
+    if(!p||p._invalidHcpi||typeof p.hcpi!=='number'){alert('Bitte zunächst einen gültigen HCPI eingeben.');return;}
+    const revision=remoteRevision;state.mutating=true;remoteRevision=null;
+    document.querySelectorAll('#app input,#app select,#app button').forEach(el=>el.disabled=true);
+    try{
+      const result=await requestApi({action:'updateHandicap',playerId:playerId(p.name),hcpi:p.hcpi,expectedRevision:revision});
+      if(!Number.isSafeInteger(result.revision))throw Error('Antwort ungültig.');
+      state.mutating=false;await load();alert(result.warning||'Aktueller HCPI gespeichert. Deine Spieltagseingaben bleiben erhalten.');
+    }catch(e){state.mutating=false;state.error='HCPI-Änderung nicht bestätigt: '+e.message+'. Bitte aktualisieren.';render();}
   });
   document.querySelectorAll('[data-manual-i]').forEach(el=>el.onchange=()=>{f.players[Number(el.dataset.manualI)].manualHandicap=el.checked;refreshHandicaps(f);render();});
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { f.mode = b.dataset.mode; render(); });
