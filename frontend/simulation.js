@@ -38,7 +38,7 @@ function simGenerate({seed=1,scenario='realistic',counts,weights,skill=[0,0,0,0]
  });
 }
 function simRules(best=8,base=CONFIG){
- return {...base,BEST_N:best,PLACE_POINTS:{2:[3,0],3:[4,2,0],4:[6,4,2,0]},SPECIAL_POINTS:{2:0,3:1,4:2},SPECIALS_ALWAYS_COUNT:false,EXTRAS:[{key:'birdie',pts:2},{key:'eagle',pts:6},{key:'ass',pts:20},{key:'lady',pts:-2},{key:'vierputt',pts:-2},{key:'zehner',pts:-2},{key:'strafe',pts:-1}]};
+ return {...base,BEST_N:best,PLACE_POINTS:{2:[3,0],3:[4,2,0],4:[6,4,2,0]},SPECIAL_POINTS:{2:0,3:1,4:2},SPECIALS_ALWAYS_COUNT:false,EXTRAS:[{key:'birdie',pts:1},{key:'eagle',pts:5},{key:'ass',pts:5},{key:'lady',pts:-1},{key:'vierputt',pts:-1},{key:'zehner',pts:-1},{key:'strafe',pts:-1}]};
 }
 function simStandings(days,rules){
  const rows=SIM_NAMES.map(name=>({name,games:0,wins:0,bonus:0,malus:0,always:0,net:0,list:[],sizes:{2:0,3:0,4:0}}));
@@ -70,7 +70,7 @@ function simView(view){
  const banner='<div class="card sim-banner"><b>SAISONLABOR · Nur Simulation</b><p>Keine echten Daten, keine Speicherung. Szenario: '+esc(SIM_SCENARIOS[simState.scenario].label)+' · Zufallsstart '+simState.seed+'</p><button class="btn small ghost" data-sim-settings>Simulation einstellen</button></div>';
  if(view==='settings'||view==='entry')return banner+simSettings();
  if(view==='days')return banner+days.slice().reverse().map(d=>'<div class="card"><h3>'+esc(fmtDate(d.date))+' · '+d.players.length+'er-Match</h3>'+simTable(['Spieler','Brutto','Netto','Platz','Punkte','+/−'],computeDay(d,rules).sort((a,b)=>a.place-b.place||b.dayPts-a.dayPts).map(p=>[p.name+(p.playoffWon?' (Stechen)':''),p.brutto,p.net,p.place,fmt(p.dayPts)+(st.find(x=>x.name===p.name).counted.has(d.id)?'':' (str.)'),signed(p.alwaysPts)]))+'</div>').join('');
- if(view==='highlights')return banner+'<div class="card"><h2>Birdie-Bälle · Simulation</h2>'+simTable(['Spieler','Punkte','Birdies','Eagles','HIO'],SIM_NAMES.map(name=>{const ps=days.flatMap(d=>d.players).filter(p=>p.name===name);const c=['birdie','eagle','ass'].map(k=>ps.reduce((a,p)=>a+p[k],0));return [name,c.reduce((a,n,i)=>a+n*rules.EXTRAS.find(x=>x.key===['birdie','eagle','ass'][i]).pts,0),...c];}).sort((a,b)=>b[1]-a[1]))+'</div>';
+ if(view==='highlights')return banner+'<div class="card"><h2>Birdie-Bälle · Simulation</h2>'+simTable(['Spieler','Punkte','Birdies','Eagles','HIO'],SIM_NAMES.map(name=>{const ps=days.flatMap(d=>d.players).filter(p=>p.name===name);const c=['birdie','eagle','ass'].map(k=>ps.reduce((a,p)=>a+p[k],0));return [name,c.reduce((a,n,i)=>a+n*BIRDIE_BALL_POINTS[['birdie','eagle','ass'][i]],0),...c];}).sort((a,b)=>b[1]-a[1]))+'</div>';
  if(view==='stats')return banner+'<div class="card"><h2>Teilnahme und Leistung</h2>'+simTable(['Spieler','2er','3er','4er','Ø Netto','Siege'],st.map(p=>[p.name,p.sizes[2],p.sizes[3],p.sizes[4],p.avgNet===null?'–':fmt(p.avgNet),p.wins]))+'</div>'+simComparison(days);
  return banner+'<div class="card"><h2>Gesamtwertung · Beste '+rules.BEST_N+'</h2>'+simTable(['Spieler','Gesamt','Spiele','Siege','Runden','+/−','Str.'],st.map(p=>[p.name,fmt(p.total),p.games,p.wins,fmt(p.dayPts),signed(p.always),p.struck]))+'<p class="muted">Gleiche Jahrespunkte = geteilter erster Platz in der Simulation; ein echtes Jahresstechen wird nicht modelliert.</p></div>'+simComparison(days);
 }
