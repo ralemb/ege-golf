@@ -1,0 +1,64 @@
+// EGE-Reise UI: shared plan and results, no second score store.
+let travelDraft=null;
+function currentTrip(){return remoteTrips.find(t=>t.season===state.season);}
+function travelPlayerName(id){return remotePlayers.find(p=>p.id===id)?.name||id;}
+function travelReadOnly(){return state.loading||state.fetching||state.mutating||remoteRevision===null;}
+function travelNewDraft(t){
+ return t?JSON.parse(JSON.stringify(t)):{id:newId(),season:state.season,players:remotePlayers.filter(p=>p.active).slice(0,4).map(p=>({playerId:p.id,hcpi:p.hcpi})),rounds:Array.from({length:4},()=>({id:newId(),courseId:'',date:state.season+'-01-01'}))};
+}
+function travelCupTable(title,rows,key,winner,trip,calc){
+ return `<div class="card"><h2>${title}</h2><div class="scroll"><table><thead><tr><th class="l">Spieler</th>${trip.rounds.map((_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th>Ges.</th></tr></thead><tbody>${rows.map(p=>`<tr class="${p.playerId===winner?'lead':''}"><td class="l"><b>${esc(p.name)}</b>${p.playerId===winner?' <span title="Pokalsieger">🏆</span>':''}${calc.finished&&!p.eligible?'<span class="cell-sub">nicht pokalberechtigt</span>':''}${key==='netto'&&p.playerId===calc.grossWinner?'<span class="cell-sub">Brutto-Pokalsieger</span>':''}</td>${p.scores.map(s=>'<td>'+ (s?fmt(s[key]):'–')+'</td>').join('')}<td class="total">${p[key]===null?'–':fmt(p[key])}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function travelPlanHtml(t){
+ const draft=travelDraft, locked=t&&state.days.some(d=>d.tripId===t.id);
+ const players=remotePlayers.filter(p=>p.active||draft.players.some(q=>q.playerId===p.id));
+ return `<div class="card"><h2>Reise vorbereiten</h2><p class="muted">HCPI und Plätze werden für die Reise gespeichert. Nach der ersten erfassten Runde bleiben Teilnehmer und HCPI fest.</p>
+ ${players.map(p=>{const x=draft.players.find(q=>q.playerId===p.id);return `<div class="hcp-edit-row"><label><input type="checkbox" data-trip-player="${esc(p.id)}" ${x?'checked':''} ${locked?'disabled':''}> ${esc(p.name)}</label><input aria-label="Reise-HCPI ${esc(p.name)}" data-trip-hcpi="${esc(p.id)}" inputmode="decimal" value="${x?.hcpi==null?'':esc(x.hcpi)}" ${!x||locked?'disabled':''}></div>`;}).join('')}
+ ${draft.rounds.map((r,i)=>{const used=t&&state.days.some(d=>d.tripId===t.id&&d.tripRoundId===r.id);const cs=r.courseSnapshot?.id===r.courseId?r.courseSnapshot:remoteCourses.find(c=>c.id===r.courseId);return `<div class="pcard"><b>Runde ${i+1} · 18 Loch</b><label class="f">Datum<input type="date" data-trip-date="${i}" value="${esc(r.date)}" ${used?'disabled':''}></label><label class="f">Golfplatz<select data-trip-course="${i}" ${used?'disabled':''}><option value="">Bitte auswählen</option>${remoteCourses.filter(c=>c.holes===18&&(c.active||c.id===r.courseId)).map(c=>`<option value="${esc(c.id)}" ${c.id===r.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('')}</select></label>${cs?`<p class="muted">Par ${cs.par} · CR ${fmt(cs.cr)} · Slope ${cs.slope}</p>`:''}${!used?'<button class="btn small ghost" data-trip-remove="'+i+'">Runde entfernen</button>':''}</div>`;}).join('')}
+ <button class="btn ghost" id="trip_add_round">Runde hinzufügen</button><label class="f">Admin-Passwort<input type="password" id="trip_pw" autocomplete="off"></label><button class="btn" id="trip_save_plan">Reiseplanung speichern</button> <button class="btn ghost" id="trip_cancel_plan">Abbrechen</button><div id="trip_message" role="status"></div></div>`;
+}
+function viewTravel(){
+ if(!remoteTravelEnabled)return '<div class="card"><h2>EGE-Reise</h2><p>Die Reisefunktion ist vorbereitet. Die gemeinsame Datenbank muss noch freigeschaltet werden.</p></div>';
+ const t=currentTrip(),ro=travelReadOnly(),disabled=ro?'disabled':'';
+ let h=`<div class="card travel-hero"><h2>🏆 EGE-Reise ${esc(state.season)}</h2><p>Brutto- und Netto-Pokal · Major × 1,5</p></div>`;
+ if(travelDraft?.season===state.season&&!ro)h+=travelPlanHtml(t);
+ else h+=`<div class="card"><button class="btn ghost" id="trip_edit_plan" ${disabled}>${t?'Reiseplanung bearbeiten':'Reise vorbereiten'}</button></div>`;
+ if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>';
+ const calc=travelStandings(t,state.days);
+ h+=`<div class="card"><b>${calc.completed} von ${calc.planned} Runden · ${calc.planned*18} Loch</b><progress style="width:100%" value="${calc.completed}" max="${calc.planned}"></progress><p class="muted">Nur vollständige Teilnehmer sind am Ende pokalberechtigt. Brutto-Pokal hat Vorrang.</p></div>`;
+ h+=travelCupTable('Brutto-Pokal',calc.brutto,'brutto',calc.grossWinner,t,calc)+travelCupTable('Netto-Pokal',calc.netto,'netto',calc.netWinner,t,calc);
+ if(calc.grossPlayoffRequired||calc.netPlayoffRequired){const gross=calc.grossPlayoffRequired,ids=gross?calc.grossCandidates:calc.netCandidates;h+=`<div class="card"><h2>Stechen · ${gross?'Brutto':'Netto'}-Pokal</h2><div class="chips">${ids.map(id=>`<button class="chip" data-trip-cup="${esc(id)}" data-trip-cup-type="${gross?'gross':'net'}" ${disabled}>${esc(travelPlayerName(id))}</button>`).join('')}</div></div>`;}
+ h+=`<div class="card"><h2>Reiserunden</h2>${t.rounds.map((r,i)=>{const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);return `<div class="course-summary"><b>${i+1}. ${esc(r.courseSnapshot.name)} · ${fmtDate(r.date)}</b><div class="muted">Par ${r.courseSnapshot.par} · CR ${fmt(r.courseSnapshot.cr)} · Slope ${r.courseSnapshot.slope}</div><button class="btn small ghost" data-trip-round="${esc(r.id)}" ${disabled}>${d?'Bearbeiten':'Erfassen'}</button>${d?` <button class="btn small ghost" data-del="${esc(d.id)}" ${disabled}>Löschen</button>`:''}</div>`;}).join('')}</div>`;
+ return h;
+}
+async function travelMutate(body){
+ if(travelReadOnly())return;
+ const revision=remoteRevision;state.mutating=true;remoteRevision=null;
+ document.querySelectorAll('#app button,#app input,#app select').forEach(e=>e.disabled=true);
+ try{const r=await requestApi({...body,expectedRevision:revision});if(!Number.isSafeInteger(r.revision))throw Error('Antwort ungültig.');travelDraft=null;state.mutating=false;await load();if(r.warning)alert(r.warning);}
+ catch(e){state.mutating=false;state.error='Reiseänderung nicht bestätigt: '+e.message+' · Bitte aktualisieren.';render();}
+}
+function travelStartRound(t,r){
+ if(travelReadOnly())return;
+ if(state.form&&!confirm('Andere ungespeicherte Eingabe verwerfen?'))return;
+ const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);
+ if(d){state.form=JSON.parse(JSON.stringify(d));state.form._edit=true;}
+ else{const f=blankForm();Object.assign(f,{tripId:t.id,tripRoundId:r.id,majorFactor:1.5,date:r.date,courseId:r.courseId,courseSnapshot:r.courseSnapshot,course:r.courseSnapshot.name+' · '+r.courseSnapshot.variant,mode:'netto',players:t.players.map(p=>({...blankPlayer(p.name),hcpi:p.hcpi,manualHandicap:false}))});state.form=f;}
+ refreshHandicaps(state.form);setView('entry');
+}
+function bindTravel(){
+ if(travelReadOnly())return;
+ const t=currentTrip(),bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
+ bind('trip_edit_plan',()=>{travelDraft=travelNewDraft(t);render();});
+ bind('trip_cancel_plan',()=>{travelDraft=null;render();});
+ bind('trip_add_round',()=>{if(travelDraft.rounds.length<20){travelDraft.rounds.push({id:newId(),courseId:'',date:state.season+'-01-01'});render();}});
+ document.querySelectorAll('[data-trip-player]').forEach(el=>el.onchange=()=>{const id=el.dataset.tripPlayer;if(el.checked){if(travelDraft.players.length>=4){el.checked=false;return;}travelDraft.players.push({playerId:id,hcpi:remotePlayers.find(p=>p.id===id)?.hcpi??null});}else travelDraft.players=travelDraft.players.filter(p=>p.playerId!==id);render();});
+ document.querySelectorAll('[data-trip-hcpi]').forEach(el=>el.oninput=()=>{const p=travelDraft.players.find(p=>p.playerId===el.dataset.tripHcpi);if(p)p.hcpi=el.value.trim()===''?null:Number(el.value.replace(',','.'));});
+ document.querySelectorAll('[data-trip-date]').forEach(el=>el.oninput=()=>travelDraft.rounds[+el.dataset.tripDate].date=el.value);
+ document.querySelectorAll('[data-trip-course]').forEach(el=>el.onchange=()=>{const r=travelDraft.rounds[+el.dataset.tripCourse];r.courseId=el.value;delete r.courseSnapshot;render();});
+ document.querySelectorAll('[data-trip-remove]').forEach(el=>el.onclick=()=>{if(travelDraft.rounds.length>1){travelDraft.rounds.splice(+el.dataset.tripRemove,1);render();}});
+ bind('trip_save_plan',()=>{const pw=$('#trip_pw').value;$('#trip_pw').value='';const d=travelDraft;if(!pw||d.players.length<2||d.players.some(p=>!Number.isFinite(p.hcpi)||Math.abs(p.hcpi)>54||Math.abs(p.hcpi*10-Math.round(p.hcpi*10))>1e-8)||d.rounds.some(r=>!r.courseId||!r.date.startsWith(d.season+'-'))||new Set(d.rounds.map(r=>r.courseId)).size!==d.rounds.length){$('#trip_message').textContent='Bitte Admin-Passwort, gültige HCPI, unterschiedliche Plätze und Daten der Saison angeben.';return;}travelMutate({action:'saveTrip',trip:d,adminPassword:pw});});
+ document.querySelectorAll('[data-trip-round]').forEach(el=>el.onclick=()=>travelStartRound(t,t.rounds.find(r=>r.id===el.dataset.tripRound)));
+ document.querySelectorAll('[data-trip-cup]').forEach(el=>el.onclick=()=>{const gross=el.dataset.tripCupType==='gross';if(confirm('Pokal-Stechgewinner bestätigen?'))travelMutate({action:'travelPlayoffs',tripId:t.id,grossPlayoffWinnerId:gross?el.dataset.tripCup:t.grossPlayoffWinnerId,netPlayoffWinnerId:gross?null:el.dataset.tripCup});});
+ bindDays();
+}
