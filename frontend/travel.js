@@ -112,9 +112,20 @@ function historicalTravelHtml(){
 }
 
 function historicalYearsHtml(){
- return `<details class="card hall-section"><summary><b>Jahreschronik · 2022–2026</b></summary><p class="muted">Originalwertungen 2022–2026 · keine rückwirkende EGE-Jahreswertung. Reiseereignisse können in diesen Jahreszahlen bereits enthalten sein.</p>
- ${[...HISTORICAL_YEARS].reverse().map(t=>`<details class="pcard"><summary><b>${esc(t.season)}</b> · Birdie-Bälle: ${esc(t.birdieLeaders.join(' & '))}</summary><p class="muted">${esc(t.rule)} · Gleichstände bleiben erhalten.</p><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Spiele</th><th>Siege</th><th>Birdie-Pkt.</th><th>${esc(t.penaltyLabel)}</th>${t.season==='2026'?'<th>Longest + Nearest</th>':''}</tr></thead><tbody>${t.players.map(p=>`<tr><td class="l">${esc(p.name)}</td><td>${fmt(p.rounds)}</td><td>${fmt(p.wins)}</td><td>${fmt(p.birdiePoints)}</td><td>${fmt(p.penalties)}</td>${t.season==='2026'?'<td>'+(p.nearestLongest===null?'–':fmt(p.nearestLongest))+'</td>':''}</tr>`).join('')}</tbody></table></div><p class="muted">Quelle: ${esc(t.source)}, Seite ${t.sourcePage}. – = nicht dokumentiert.</p></details>`).join('')}
- <p class="muted">Offizielle EGE-Jahressieger werden erst ab 2027 ermittelt.</p></details>`;
+ const years=[...HISTORICAL_YEARS].reverse();
+ const trophy='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0ZM7 5H3v3a5 5 0 0 0 5 5M17 5h4v3a5 5 0 0 1-5 5M12 15v5M7 21h10"/></svg>';
+ const yearCard=t=>{
+ const leaders=t.players.filter(p=>t.birdieLeaders.includes(p.name));
+ const points=leaders.length?Math.max(...leaders.map(p=>p.birdiePoints)):null;
+ const sorted=[...t.players].sort((a,b)=>a.name.localeCompare(b.name));
+ return `<details class="hall-trip hall-year">${hallTripHeading(t.season,'Birdie-Bälle: '+t.birdieLeaders.join(' & '),t.players.length+' Spieler')}<div class="hall-trip-body">
+ <div class="hall-year-winner hall-gold"><span class="hall-year-trophy">${trophy}</span><div><small>${leaders.length>1?'Geteilte Birdie-Bälle-Wertung':'Birdie-Bälle-Sieger'}</small><strong>${esc(t.birdieLeaders.join(' & '))}</strong></div><div class="hall-year-points"><b>${points===null?'–':fmt(points)}</b><small>${leaders.length>1?'Pkt. je':'Punkte'}</small></div></div>
+ <section class="hall-score-section hall-score-neutral"><h3>Spiele &amp; Matchsiege</h3><div class="scroll"><table class="hall-year-table"><thead><tr><th class="l">Spieler</th><th>Spiele</th><th>Siege</th><th>Quote</th></tr></thead><tbody>${sorted.map(p=>`<tr><td class="l"><b>${esc(p.name)}</b></td><td>${fmt(p.rounds)}</td><td>${fmt(p.wins)}</td><td>${p.rounds?Math.round(p.wins/p.rounds*100)+' %':'–'}</td></tr>`).join('')}</tbody></table></div></section>
+ <section class="hall-score-section hall-score-gold"><h3>Birdie-Bälle · Originalwertung</h3><div class="scroll"><table class="hall-year-table"><thead><tr><th class="l">Spieler</th><th>Birdie-Punkte</th></tr></thead><tbody>${[...sorted].sort((a,b)=>b.birdiePoints-a.birdiePoints).map(p=>`<tr class="${t.birdieLeaders.includes(p.name)?'hall-score-winner':''}"><td class="l"><b>${esc(p.name)}</b></td><td class="total">${fmt(p.birdiePoints)}</td></tr>`).join('')}</tbody></table></div></section>
+ <section class="hall-score-section hall-score-neutral"><h3>Weitere Jahresstatistik</h3><div class="scroll"><table class="hall-year-table"><thead><tr><th class="l">Spieler</th><th>${esc(t.penaltyLabel)}</th>${t.season==='2026'?'<th>Longest + Nearest</th>':''}</tr></thead><tbody>${sorted.map(p=>`<tr><td class="l"><b>${esc(p.name)}</b></td><td>${fmt(p.penalties)}</td>${t.season==='2026'?'<td>'+(p.nearestLongest===null?'–':fmt(p.nearestLongest))+'</td>':''}</tr>`).join('')}</tbody></table></div></section>
+ <p class="hall-source">${esc(t.rule)} · Quelle: ${esc(t.source)}, Seite ${t.sourcePage}. – = nicht dokumentiert.</p></div></details>`;
+ };
+ return `<div class="card hall-section hall-chronicle hall-years"><h2>Jahreschronik · 2022–2026</h2><p class="hall-lifetime-caption">Unsere Jahreswertungen vor der EGE-App</p>${years.map(yearCard).join('')}<details class="hall-stat-info"><summary>Hinweise zu den historischen Wertungen</summary><p>Die damaligen Originalwertungen bleiben erhalten. Reiseereignisse können in diesen Jahreszahlen bereits enthalten sein. Offizielle EGE-Jahressieger werden erst ab 2027 ermittelt.</p></details></div>`;
 }
 
 function lifetimeTravelHtml(){
