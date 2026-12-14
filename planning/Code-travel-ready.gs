@@ -618,6 +618,7 @@ function saveTravelPlan_(s,t){
  const ready=t.ready===undefined?(previous?.ready!==false):t.ready;
  if(typeof ready!=='boolean'||(played.length&&!ready))fail_('Reise: Freigabe nach Spielbeginn nicht widerrufbar.');
  const refresh=t.refreshRatings===true||(!played.length&&ready&&previous?.ready===false);
+ if(t.refreshRatings!==undefined&&typeof t.refreshRatings!=='boolean')fail_('Reise: ungültige Rating-Aktualisierung.');
  const players=t.players.map(p=>{
   const pid=id_(p.playerId),prior=previous?.players.find(x=>x.playerId===pid);
   if(!s.Spieler.some(r=>r[0]===pid&&(r[2]===true||prior)))fail_('Reise: Spieler ungültig.');
