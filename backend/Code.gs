@@ -88,10 +88,25 @@ function dayRows_(s,d,old,rev,now) {
   const specials=a.map(x=>{const winner=x.winner||''; if(winner&&!seen.has(winner)) fail_('Sonderwertungsgewinner ungültig.'); return {name:str_(x.name,100,false),winner};});
   return {day:[id,date_(d.date),str_(d.course??'',160,true),d.mode,JSON.stringify(specials),version,rev,old?old[7]:now,now,''],results};
 }
+
+function coursePublic_(r){return {id:r[0],name:r[1],variant:r[2],holes:r[3],par:r[4],cr:r[5],slope:r[6],active:r[7]===true};}
+function hcpiValue_(v){
+ if(v===null)return '';
+ number_(v,-54,54);
+ if(Math.abs(v*10-Math.round(v*10))>1e-8)fail_('Ungültiger Handicap-Index (eine Nachkommastelle).');
+ return v;
+}
+function courseRow_(p){
+ if(!p||typeof p.active!=='boolean'||![9,18].includes(p.holes))fail_('Ungültige Platzdaten.');
+ const par=integer_(p.par,p.holes*3,p.holes*6),cr=number_(p.cr,p.holes*2,p.holes*7);
+ if(Math.abs(cr*10-Math.round(cr*10))>1e-8)fail_('Ungültiges Course Rating.');
+ return [id_(p.id),str_(p.name,120,false),str_(p.variant,80,false),p.holes,par,cr,integer_(p.slope,55,155),p.active];
+}
+
 function public_(s) {
   const versions=Object.create(null); [...new Set(s.Regeln.map(r=>r[0]))].forEach(v=>versions[v]=rules_(s,v));
-  return {ok:true,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
-    players:s.Spieler.map(r=>({id:r[0],name:r[1],active:r[2]===true})),
+  return {ok:true,schemaVersion:Number(setting_(s,'schema_version')),courses:(s.Golfplätze||[]).map(coursePublic_),defaultCourseId:s.Einstellungen.find(r=>r[0]==='standard_platz_id')?.[1]||null,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
+    players:s.Spieler.map(r=>({id:r[0],name:r[1],active:r[2]===true,hcpi:r[3]===''||r[3]==null?null:r[3]})),
     days:s.Spieltage.filter(r=>!r[9]).map(r=>({id:r[0],date:String(r[1]).slice(0,10),course:r[2],mode:r[3],specials:JSON.parse(r[4]),ruleVersion:r[5],revision:Number(r[6]),createdAt:r[7],updatedAt:r[8],
       players:s.Ergebnisse.filter(e=>e[0]===r[0]).map(e=>Object.assign({playerId:e[1],brutto:e[2],vorgabe:e[3]},Object.fromEntries(EXTRAS.map((k,i)=>[k,e[i+4]]))))}))};
 }
@@ -179,6 +194,21 @@ function mutate_(c,db,s,b) {
       target=id_(b.id); const d=next.Spieltage.find(r=>r[0]===target&&!r[9]);if(!d)fail_('Spieltag nicht vorhanden.');
       d[6]=nr;d[8]=now;d[9]=now;break;
     }
+    case 'updateHandicap': {
+      if(setting_(next,'schema_version')!=='2')fail_('Datenstruktur ungültig.');
+      target=id_(b.playerId);
+      const p=next.Spieler.find(r=>r[0]===target&&r[2]===true);
+      if(!p)fail_('Spieler ungültig.');
+      p[3]=hcpiValue_(b.hcpi);break;
+    }
+    case 'updateCourses': {
+      if(setting_(next,'schema_version')!=='2'||!Array.isArray(b.courses)||b.courses.length<1||b.courses.length>200)fail_('Ungültige Platzliste.');
+      const rows=b.courses.map(courseRow_),ids=new Set(rows.map(r=>r[0]));
+      if(ids.size!==rows.length||next.Golfplätze.some(r=>!ids.has(r[0])))fail_('Ungültige Platzliste: bestehende Plätze nur deaktivieren.');
+      const home=id_(b.defaultCourseId);
+      if(!rows.some(r=>r[0]===home&&r[7]))fail_('Ungültiger Standardplatz.');
+      next.Golfplätze=rows;setSetting_(next,'standard_platz_id',home);break;
+    }
     case 'updateRules': {
       const r=validateRules_(b.rules),v='v-'+Utilities.getUuid();
       Object.keys(r).forEach(k=>next.Regeln.push([v,k,JSON.stringify(r[k])]));
@@ -219,10 +249,10 @@ function handle_(b) {
   return locked_(()=>{
     const c=config_(), db=db_(c), s=read_(db);
     if(b.action==='list')return public_(s);
-    const adminActions=['updateRules','updatePlayers','listBackups','restoreBackup'];
+    const adminActions=['updateRules','updatePlayers','updateCourses','listBackups','restoreBackup'];
     if(adminActions.includes(b.action))admin_(c,b.adminPassword);
     if(b.action==='listBackups')return {ok:true,backups:backupFiles_(DriveApp.getFolderById(c.folder)),revision:revision_(s)};
-    if(!['saveDay','deleteDay','updateRules','updatePlayers','restoreBackup'].includes(b.action))fail_('Aktion unbekannt.');
+    if(!['saveDay','deleteDay','updateRules','updatePlayers','updateHandicap','updateCourses','restoreBackup'].includes(b.action))fail_('Aktion unbekannt.');
     return mutate_(c,db,s,b);
   });
 }
