@@ -218,3 +218,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .entry-special-name{color:var(--green);font-weight:700;align-self:center;overflow-wrap:anywhere}
 .entry-special-row label.f{min-width:0}
 .entry-special-row select{min-width:0;max-width:100%}
+
+/* Statistics: grouped, compact comparison in the established EGE palette. */
+.stats-note{margin:0 0 12px}
+.stats-table{table-layout:fixed;font-variant-numeric:tabular-nums}
+.stats-table th:first-child{width:37%}
+.stats-table th,.stats-table td{white-space:normal;overflow-wrap:anywhere;padding:10px 6px}
+.stats-table thead th{background:var(--green);color:white;text-align:center;text-transform:none;font-size:14px;letter-spacing:0}
+.stats-table thead th:first-child{text-align:left;border-radius:8px 0 0 0}
+.stats-table thead th:last-child{border-radius:0 8px 0 0}
+.stats-hcpi{display:block;color:#e2edf7;font-size:11px;font-weight:400;margin-top:3px}
+.stats-table .stats-section th{background:var(--green-soft);color:var(--green);text-align:left;border-left:3px solid var(--green);font-size:13px;text-transform:none;letter-spacing:0;padding:9px 7px}
+.stats-table .stats-data th{font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:500;text-align:left}
+.stats-table .stats-data td{text-align:center;font-weight:600}
+.stats-table .stats-data:nth-child(odd){background:#faf9f5}
+.stats-table td.pos{color:#287747}
+.stats-table td.neg{color:#bd5147}
+@media(max-width:600px){.stats-table th:first-child{width:34%}.stats-table th,.stats-table td{padding:9px 3px}.stats-table thead th{font-size:12px}.stats-table .stats-data th{font-size:11px}.stats-table .stats-data td{font-size:13px}.stats-hcpi{font-size:9px}.stats-table .stats-section th{font-size:12px}}
