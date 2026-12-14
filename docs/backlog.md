@@ -37,3 +37,9 @@ Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, ad
 - [x] Spielerauswahl im 2×2-Raster, aufsteigend nach HCPI; Ergebniseingabe in identischer Reihenfolge. Fehlende HCPI zuletzt.
 - [ ] EGE-Reise: eigener Menüpunkt, vier Runden auf vier anderen Plätzen, separate Reisewertung, gemeinsame Datenbank. Erfassungsweg, Punktegewichtung, Jahreswertung und Sonderregeln noch abstimmen; keine Regeländerung vor Freigabe.
 - [ ] Mobilen Praxistest der neuen Eingabemaske durchführen.
+
+## Optionale Erweiterung – Spaßrunde / Bonus- und Malusrunde ohne Score
+- [ ] Zusätzlicher Rundentyp (Arbeitstitel „Nur Bonus/Malus“) für Spaßrunden oder alternative Spielformen ohne gewerteten Score. Teilnahme, Datum, gegebenenfalls Golfplatz und Bonus-/Malus-Ereignisse dauerhaft in der gemeinsamen Datenbank speichern; keine Brutto-/Netto-Schläge oder Platzierung erforderlich.
+- Keine Platzierungspunkte, keine Berücksichtigung in den besten acht Runden, keine Streichergebnisse und keine Anrechnung als regulärer Wertungsspieltag (auch nicht bei Rundenzahl, Siegen oder Score-Statistiken). Nur die freigegebenen Bonus-/Maluspunkte fließen in die Jahreswertung ein; Birdies und weitere relevante Ereignisse für Birdie-Bälle berücksichtigen, sofern beschlossen.
+- Offene Entscheidungen vor Umsetzung: Einführung ab Saison 2027 oder später, genaue erlaubte Ereignisse (inklusive möglicher Nearest-/Longest-Wertung), Behandlung in Birdie-Bälle und sonstigen Statistiken, Darstellung/Erfassung und nachträgliche Bearbeitung. Keine Aktivierung oder Änderung der bestehenden Wertung ohne ausdrückliche Abstimmung.
+- Technisch als eigenständigen Rundentyp konzipieren, nicht als fiktiven Score oder normalen Spieltag mit null Schlägen; bestehende historische Wertungen unverändert lassen. Tests für Jahreswertung, Beste-8-Auswahl, Rundenzählung und Speicherung vor Freigabe.
