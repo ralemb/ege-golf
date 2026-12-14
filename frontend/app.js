@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0-beta.2';
+const APP_VERSION = '0.3.0-beta.3';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -145,7 +145,7 @@ function bindDays() {
    Ansicht: Spieltag eintragen
    =================================================================== */
 function blankForm() {
-  const c=remoteRoundMetadata?remoteCourses.find(p=>p.id===remoteDefaultCourseId&&p.active):null;
+  const c=remoteRoundMetadata?remoteCourses.find(p=>p.id===remoteDefaultCourseId&&regularCourse(p)):null;
   const f={ id: newId(), date: state.season===today().slice(0,4)?today():state.season+'-01-01', course: c?c.name+' · '+c.variant:'', courseId:c?.id||null, mode: 'netto', players: [],
     specials: Array.from({ length: CONFIG.SPECIAL_COUNT }, (_, i) => ({ name: i === 0 ? 'Nearest to the Pin' : 'Longest Drive', winner: '' })) };
   refreshHandicaps(f);return f;
@@ -175,11 +175,11 @@ function entryPlayerNames(f) {
 }
 function entryCourseHtml(f) {
   if(f.tripId)return `<div class="entry-course"><div class="entry-field-label">Golfplatz · EGE-Reise</div><b>${esc(f.course)}</b><div class="muted">Par ${f.courseSnapshot.par} · CR ${fmt(f.courseSnapshot.cr)} · Slope ${f.courseSnapshot.slope}</div></div>`;
-  const favorites = remoteRoundMetadata ? HOME_FAVORITES.filter(([id])=>remoteCourses.some(c=>c.id===id&&c.active)) : [];
+  const favorites = remoteRoundMetadata ? HOME_FAVORITES.filter(([id])=>remoteCourses.some(c=>c.id===id&&regularCourse(c))) : [];
   const favoriteIds = new Set(favorites.map(([id])=>id));
   const isFavorite = favoriteIds.has(f.courseId);
   const buttons = favorites.length ? `<div class="course-favorites" role="group" aria-label="Golfplatz-Favoriten">${favorites.map(([id,label])=>`<button type="button" class="chip ${f.courseId===id?'on':''}" data-course-favorite="${esc(id)}" aria-pressed="${f.courseId===id}">${esc(label)}</button>`).join('')}</div>` : '';
-  const options = remoteCourses.filter(c=>(c.active||c.id===f.courseId)&&!favoriteIds.has(c.id)).map(c=>`<option value="${esc(c.id)}" ${c.id===f.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('');
+  const options = remoteCourses.filter(c=>(regularCourse(c)||c.id===f.courseId)&&!favoriteIds.has(c.id)).map(c=>`<option value="${esc(c.id)}" ${c.id===f.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('');
   const missing = f.courseId&&!remoteCourses.some(c=>c.id===f.courseId)?`<option selected value="${esc(f.courseId)}">${esc(f.course)}</option>`:'';
   const select = remoteRoundMetadata ? `<select id="f_course_select" aria-label="Anderer Golfplatz"><option value="" disabled ${isFavorite?'selected':''}>Anderen Golfplatz auswählen …</option><option value="__free__" ${!f.courseId?'selected':''}>Freie Platzangabe</option>${options}${missing}</select>` : '';
   return `<div class="entry-course"><div class="entry-field-label">Golfplatz</div>${buttons}${select}${!f.courseId?`<input id="f_course" aria-label="Freie Platzangabe" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen">`:''}</div>`;
@@ -388,7 +388,7 @@ function viewCourseHandicapAdmin(){
  return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert. Plus-Handicap bitte mit Minus eingeben (z. B. −2,1).</p>
  ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>
  <div class="card"><h2>Golfplätze</h2><p class="muted">Herren Gelb · Standardplatz ist markiert.</p>
- ${remoteCourses.filter(p=>p.active).map(p=>`<div class="course-summary"><b>${esc(p.name)} · ${esc(p.variant)}</b>${p.id===remoteDefaultCourseId?' <span class="tag">Standard</span>':''}<div class="muted">${p.holes} Loch · Par ${p.par} · CR ${fmt(p.cr)} · Slope ${p.slope}</div></div>`).join('')}
+ ${remoteCourses.filter(p=>regularCourse(p)).map(p=>`<div class="course-summary"><b>${esc(p.name)} · ${esc(p.variant)}</b>${p.id===remoteDefaultCourseId?' <span class="tag">Standard</span>':''}<div class="muted">${p.holes} Loch · Par ${p.par} · CR ${fmt(p.cr)} · Slope ${p.slope}</div></div>`).join('')}
  ${editable?`<details class="course-admin"><summary>Golfplätze verwalten (Admin)</summary><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>`:''}</div>`;
 }
 function bindCourseHandicapAdmin(){
@@ -410,16 +410,16 @@ function bindCourseHandicapAdmin(){
  if(!out||!save||!pw)return;
  let draft=remoteCourses.map(p=>({...p})),home=remoteDefaultCourseId;
  const draw=()=>{
-   out.innerHTML=draft.map((p,i)=>`<div class="pcard"><label class="f">Golfanlage<input data-course-i="${i}" data-course-k="name" value="${esc(p.name)}" maxlength="120"></label><label class="f">Variante<input data-course-i="${i}" data-course-k="variant" value="${esc(p.variant)}" maxlength="80"></label><div class="grid">${[['holes','Lochzahl'],['par','Par'],['cr','CR'],['slope','Slope']].map(([k,l])=>`<label class="f">${l}<input inputmode="decimal" data-course-i="${i}" data-course-k="${k}" value="${esc(p[k])}"></label>`).join('')}</div><label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="active" ${p.active?'checked':''}> Aktiv</label><label class="course-check"><input type="radio" name="course_home" data-course-home="${i}" ${p.id===home?'checked':''}> Standardplatz</label></div>`).join('')+'<button class="btn ghost" id="course_add">Platz hinzufügen</button>';
-   out.querySelectorAll('[data-course-k]').forEach(el=>el.oninput=()=>{const p=draft[Number(el.dataset.courseI)],k=el.dataset.courseK;p[k]=k==='active'?el.checked:['holes','par','cr','slope'].includes(k)?(el.value.trim()===''?NaN:Number(el.value.replace(',','.'))):el.value;});
+   out.innerHTML=draft.map((p,i)=>`<div class="pcard"><label class="f">Golfanlage<input data-course-i="${i}" data-course-k="name" value="${esc(p.name)}" maxlength="120"></label><label class="f">Variante<input data-course-i="${i}" data-course-k="variant" value="${esc(p.variant)}" maxlength="80"></label><div class="grid">${[['holes','Lochzahl'],['par','Par'],['cr','CR'],['slope','Slope']].map(([k,l])=>`<label class="f">${l}<input inputmode="decimal" data-course-i="${i}" data-course-k="${k}" value="${esc(p[k])}"></label>`).join('')}</div>${remoteCourseFlagsEnabled?`<label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="regular" ${p.regular?'checked':''}> Reguläre Spieltage</label><label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="travel" ${p.travel?'checked':''}> EGE-Reise (18 Loch)</label>`:`<label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="active" ${p.active?'checked':''}> Aktiv</label>`}<label class="course-check"><input type="radio" name="course_home" data-course-home="${i}" ${p.id===home?'checked':''}> Standardplatz</label></div>`).join('')+'<button class="btn ghost" id="course_add">Platz hinzufügen</button>';
+   out.querySelectorAll('[data-course-k]').forEach(el=>el.oninput=()=>{const p=draft[Number(el.dataset.courseI)],k=el.dataset.courseK;p[k]=['active','regular','travel'].includes(k)?el.checked:['holes','par','cr','slope'].includes(k)?(el.value.trim()===''?NaN:Number(el.value.replace(',','.'))):el.value;});
    out.querySelectorAll('[data-course-home]').forEach(el=>el.onchange=()=>{home=draft[Number(el.dataset.courseHome)].id;});
-   $('#course_add').onclick=()=>{if(draft.length>=200)return;draft.push({id:newId(),name:'',variant:'1–18',holes:18,par:72,cr:'',slope:'',active:true});draw();};
+   $('#course_add').onclick=()=>{if(draft.length>=200)return;draft.push({id:newId(),name:'',variant:'1–18',holes:18,par:72,cr:'',slope:'',active:true,regular:state.view!=='travel',travel:state.view==='travel'});draw();};
  };
  draw();
  save.onclick=()=>{
    const password=pw.value;pw.value='';
    if(!password){alert('Bitte Admin-Passwort eingeben.');return;}
-   if(draft.some(p=>!p.name.trim()||!p.variant.trim()||![9,18].includes(p.holes)||!Number.isInteger(p.par)||!Number.isFinite(p.cr)||!Number.isInteger(p.slope)||p.slope<55||p.slope>155)||!draft.some(p=>p.id===home&&p.active)){alert('Bitte gültige Platzdaten und einen aktiven Standardplatz angeben.');return;}
+   if(draft.some(p=>!p.name.trim()||!p.variant.trim()||![9,18].includes(p.holes)||!Number.isInteger(p.par)||!Number.isFinite(p.cr)||!Number.isInteger(p.slope)||p.slope<55||p.slope>155)||(remoteCourseFlagsEnabled&&draft.some(p=>p.travel&&p.holes!==18))||!draft.some(p=>p.id===home&&(remoteCourseFlagsEnabled?p.regular:p.active))){alert('Bitte gültige Platzdaten und einen aktiven Standardplatz angeben.');return;}
    if(!confirm('Golfplatzdaten für alle Nutzer aktualisieren?'))return;
    mutate({action:'updateCourses',courses:draft,defaultCourseId:home,adminPassword:password});
  };
