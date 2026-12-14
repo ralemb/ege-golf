@@ -549,7 +549,7 @@ function playoffMigrationCommit(){
 function applyReducedExtras_(old){
  if(setting_(old,'schema_version')!=='4'||setting_(old,'aktive_regelversion')!=='v1'||old.Spieltage.some(r=>r[5]!=='v1'))fail_('Regeln: unerwartete Regelversion.');
  const next=JSON.parse(JSON.stringify(old)),rules=rules_(next,'v1');
- rules.extras={birdie:1,eagle:5,ass:5,lady:-1,vierputt:-1,strafe:-1,zehner:-1};
+ rules.extras={birdie:1,eagle:5,ass:10,lady:-1,vierputt:-1,strafe:-1,zehner:-1};
  const checked=validateRules_(rules);
  next.Regeln.find(r=>r[0]==='v1'&&r[1]==='extras')[2]=JSON.stringify(checked.extras);
  return next;
