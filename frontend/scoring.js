@@ -89,10 +89,10 @@ function standings(season) {
 }
 
 
-const BIRDIE_BALL_POINTS=Object.freeze({birdie:2,eagle:6,ass:20});
+function birdieBallPoints(key){return CONFIG.EXTRAS.find(x=>x.key===key)?.pts??0;}
 function highlights(season) {
   const keys=['birdie','eagle','ass'];
-  const extras=keys.map(key=>({key,pts:BIRDIE_BALL_POINTS[key]}));
+  const extras=keys.map(key=>({key,pts:birdieBallPoints(key)}));
   const rows=new Map(CONFIG.PLAYERS.map(name=>[name,{name,total:0,events:Object.fromEntries(keys.map(k=>[k,[]])),points:Object.fromEntries(keys.map(k=>[k,0])),counts:Object.fromEntries(keys.map(k=>[k,0]))}]));
   for(const d of seasonDays(season).reverse()) for(const p of d.players){
     if(!rows.has(p.name))rows.set(p.name,{name:p.name,total:0,events:Object.fromEntries(keys.map(k=>[k,[]])),points:Object.fromEntries(keys.map(k=>[k,0])),counts:Object.fromEntries(keys.map(k=>[k,0]))});
