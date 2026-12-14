@@ -481,3 +481,28 @@ function rulesMigrationCommit(){
   const result={ok:true,revision:nr,warning};Logger.log(JSON.stringify(result));return result;
  });
 }
+
+/* Editor-only agreed scoring adjustment; no schema change. */
+function applyTwoPlayerPoints_(state){
+ if(setting_(state,'schema_version')!=='3'||setting_(state,'aktive_regelversion')!=='v1')fail_('Regeln: unerwartete Regelversion.');
+ const next=JSON.parse(JSON.stringify(state)), row=next.Regeln.find(r=>r[0]==='v1'&&r[1]==='place_points');
+ const rules=rules_(next,'v1');
+ rules.place_points[2]=[3,0];
+ row[2]=JSON.stringify(validateRules_(rules).place_points);
+ return next;
+}
+function updateTwoPlayerPoints(){
+ return locked_(()=>{
+  const c=config_(),db=db_(c),old=read_(db),next=applyTwoPlayerPoints_(old);
+  if(JSON.stringify(rules_(old,'v1').place_points[2])==='[3,0]')return {ok:true,unchanged:true,revision:revision_(old)};
+  const nr=revision_(old)+1,now=new Date().toISOString();
+  setSetting_(next,'revision',nr);
+  const folder=DriveApp.getFolderById(c.folder),before=snapshot_(folder,old,'before'),after=snapshot_(folder,next,'candidate');
+  next['Änderungsprotokoll'].push([nr,now,'updateTwoPlayerPoints','',before,after,'committed']);
+  write_(db,next);
+  let warning='';
+  try{const f=DriveApp.getFileById(after);f.setName(f.getName().replace('-candidate-','-after-'));}catch(e){warning='Backup-Markierung prüfen.';}
+  const actual=read_(db);if(JSON.stringify(rules_(actual,'v1').place_points[2])!=='[3,0]')fail_('Regeln: Kontrolle fehlgeschlagen.');
+  const result={ok:true,revision:nr,warning};Logger.log(JSON.stringify(result));return result;
+ });
+}
