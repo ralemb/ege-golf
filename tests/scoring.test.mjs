@@ -30,7 +30,7 @@ test('Historische Spieltagsregeln unabhängig von aktuellen Einstellungen',()=>{
 });
 
 test('Highlights: nur Birdie, Eagle und Ass, Punkte und Ereignisse je Saison',()=>{
- assert.deepEqual(run('state.days=[{date:"2026-07-01",course:"GC A",players:[{name:"Marc",birdie:2,eagle:1,lady:5},{name:"Ralf",ass:1}]},{date:"2026-07-02",course:"GC B",players:[{name:"Marc",birdie:1}]},{date:"2027-01-01",players:[{name:"Marc",ass:10}]}];return highlights("2026").slice(0,2).map(r=>[r.name,r.total,r.counts.birdie,r.events.birdie.map(e=>[e.date,e.course,e.count,e.points])])'),[['Ralf',20,0,[]],['Marc',12,3,[['2026-07-02','GC B',1,2],['2026-07-01','GC A',2,4]]]]);
+ assert.deepEqual(run('CONFIG.EXTRAS.forEach(x=>{if(x.key==="birdie")x.pts=1;if(x.key==="eagle")x.pts=5;if(x.key==="ass")x.pts=10;});state.days=[{date:"2026-07-01",course:"GC A",players:[{name:"Marc",birdie:2,eagle:1,lady:5},{name:"Ralf",ass:1}]},{date:"2026-07-02",course:"GC B",players:[{name:"Marc",birdie:1}]},{date:"2027-01-01",players:[{name:"Marc",ass:10}]}];return highlights("2026").slice(0,2).map(r=>[r.name,r.total,r.counts.birdie,r.events.birdie.map(e=>[e.date,e.course,e.count,e.points])])'),[['Ralf',10,0,[]],['Marc',8,3,[['2026-07-02','GC B',1,1],['2026-07-01','GC A',2,2]]]]);
 });
 test('Highlights: leere Saison, aktive Spieler mit null Punkten',()=>{
  assert.equal(run('return highlights("2027").length'),4);
@@ -52,6 +52,6 @@ test('Stechen: Netto, ungültiger Gewinner, Gleichstand auf Platz zwei',()=>{
  assert.deepEqual(run('return computeDay('+JSON.stringify(day)+').map(r=>[r.place,r.placePts])'),[[2,4],[1,6],[3,2],[4,0]]);
 });
 
-test('Reduzierte Extras: Gesamtwertung unabhängig von Birdie-Bällen, auch Streicher zählen',()=>{
- assert.deepEqual(run('CONFIG.EXTRAS.forEach(x=>x.pts=({birdie:1,eagle:5,ass:10,lady:-1,vierputt:-1,strafe:-1})[x.key]);CONFIG.EXTRAS.push({key:"zehner",pts:-1});CONFIG.PLACE_POINTS[2]=[3,0];for(let i=0;i<9;i++)state.days.push({id:String(i),date:"2026-05-01",mode:"brutto",players:[{name:"Marc",brutto:i===8?99:80,...(i===8?{birdie:1,eagle:1,ass:1,lady:1,vierputt:1,zehner:1,strafe:1}:{})},{name:"Ralf",brutto:90}]});const r=standings("2026").find(x=>x.name==="Marc");return [r.dayPts,r.bonus,r.malus,r.total,r.counted.has("8"),highlights("2026").find(x=>x.name==="Marc").total]'),[24,16,-4,36,false,28]);
+test('Reduzierte Extras: Gesamtwertung und Birdie-Bälle verwenden gleiche Bonuswerte, auch Streicher zählen',()=>{
+ assert.deepEqual(run('CONFIG.EXTRAS.forEach(x=>x.pts=({birdie:1,eagle:5,ass:10,lady:-1,vierputt:-1,strafe:-1})[x.key]);CONFIG.EXTRAS.push({key:"zehner",pts:-1});CONFIG.PLACE_POINTS[2]=[3,0];for(let i=0;i<9;i++)state.days.push({id:String(i),date:"2026-05-01",mode:"brutto",players:[{name:"Marc",brutto:i===8?99:80,...(i===8?{birdie:1,eagle:1,ass:1,lady:1,vierputt:1,zehner:1,strafe:1}:{})},{name:"Ralf",brutto:90}]});const r=standings("2026").find(x=>x.name==="Marc");return [r.dayPts,r.bonus,r.malus,r.total,r.counted.has("8"),highlights("2026").find(x=>x.name==="Marc").total]'),[24,16,-4,36,false,16]);
 });
