@@ -24,7 +24,7 @@ function viewTravel(){
  if(travelDraft?.season===state.season&&!ro)h+=travelPlanHtml(t);
  else h+=`<div class="card"><button class="btn ghost" id="trip_edit_plan" ${disabled}>${t?'Reiseplanung bearbeiten':'Reise vorbereiten'}</button></div>`;
  if(!ro)h+=travelCourseAdminHtml();
- if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>'+travelHallHtml();
+ if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>';
  const calc=travelStandings(t,state.days);
  h+=`<div class="card"><b>${calc.completed} von ${calc.planned} Runden · ${calc.planned*18} Loch</b><progress style="width:100%" value="${calc.completed}" max="${calc.planned}"></progress><p class="muted">Nur vollständige Teilnehmer sind am Ende pokalberechtigt. Brutto-Pokal hat Vorrang.</p></div>`;
  h+=travelCupTable('Brutto-Pokal',calc.brutto,'brutto',calc.grossWinner,t,calc)+travelCupTable('Netto-Pokal',calc.netto,'netto',calc.netWinner,t,calc);
@@ -86,4 +86,12 @@ function travelStatsHtml(t){
 function travelHallHtml(){
  const records=remoteTrips.filter(t=>t.season!=='2026').map(t=>({t,calc:travelStandings(t,state.days)})).filter(x=>x.calc.grossWinner&&x.calc.netWinner).sort((a,b)=>b.t.season.localeCompare(a.t.season));
  return `<details class="card"><summary><b>EGE-Ruhmeshalle</b></summary>${records.length?`<div class="scroll"><table><thead><tr><th>Jahr</th><th>Brutto-Pokal</th><th>Netto-Pokal</th></tr></thead><tbody>${records.map(({t,calc})=>`<tr><td>${esc(t.season)}</td><td>${esc(travelPlayerName(calc.grossWinner))}</td><td>${esc(travelPlayerName(calc.netWinner))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Noch keine abgeschlossene offizielle Reise. Historische Pokalsieger werden separat ergänzt.</p>'}</details>`;
+}
+
+function viewHall(){
+ const official=remoteTrips.filter(t=>t.season!=='2026').sort((a,b)=>b.season.localeCompare(a.season));
+ return `<div class="card travel-hero"><h2>EGE-Ruhmeshalle</h2><p>Unsere Reisen, Pokale und besonderen Erfolge</p></div>
+ <div class="card hall-section"><h2>EGE-Reisen · Chronik</h2>${official.length?official.map(t=>{const calc=travelStandings(t,state.days);return `<details class="pcard"><summary><b>${esc(t.season)} · ${calc.completed}/${calc.planned} Runden</b></summary><p>Brutto-Pokal: ${calc.grossWinner?esc(travelPlayerName(calc.grossWinner)):'–'}<br>Netto-Pokal: ${calc.netWinner?esc(travelPlayerName(calc.netWinner)):'–'}</p><p><b>Golfplätze</b></p>${t.rounds.map(r=>'<div class="course-summary">'+esc(r.courseSnapshot.name)+' · '+fmtDate(r.date)+'</div>').join('')}${travelCupTable('Brutto',calc.brutto,'brutto',calc.grossWinner,t,calc)}${travelCupTable('Netto',calc.netto,'netto',calc.netWinner,t,calc)}${travelStatsHtml(t)}</details>`;}).join(''):'<p class="muted">Historische Reisen werden nach Sichtung der Originaldaten ergänzt.</p>'}</div>
+ <div class="card"><h2>Jahreschronik</h2><p class="muted">Historische Birdie-Bälle-Sieger und verfügbare Jahresstatistiken folgen. Offizielle Jahreswertung ab 2027.</p></div>
+ <div class="card"><h2>Meilensteine</h2><p><b>Hole-in-One · Ramon</b></p><p class="muted">Datum, Platz und Loch werden ergänzt.</p></div>`;
 }
