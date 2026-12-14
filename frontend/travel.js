@@ -23,19 +23,20 @@ function viewTravel(){
  let h=`<div class="card travel-hero"><h2>🏆 EGE-Reise ${esc(state.season)}</h2><p>Brutto- und Netto-Pokal · Major × 1,5</p></div>`;
  if(travelDraft?.season===state.season&&!ro)h+=travelPlanHtml(t);
  else h+=`<div class="card"><button class="btn ghost" id="trip_edit_plan" ${disabled}>${t?'Reiseplanung bearbeiten':'Reise vorbereiten'}</button></div>`;
- if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>';
+ if(!ro)h+=travelCourseAdminHtml();
+ if(!t)return h+'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>'+travelHallHtml();
  const calc=travelStandings(t,state.days);
  h+=`<div class="card"><b>${calc.completed} von ${calc.planned} Runden · ${calc.planned*18} Loch</b><progress style="width:100%" value="${calc.completed}" max="${calc.planned}"></progress><p class="muted">Nur vollständige Teilnehmer sind am Ende pokalberechtigt. Brutto-Pokal hat Vorrang.</p></div>`;
  h+=travelCupTable('Brutto-Pokal',calc.brutto,'brutto',calc.grossWinner,t,calc)+travelCupTable('Netto-Pokal',calc.netto,'netto',calc.netWinner,t,calc);
  if(calc.grossPlayoffRequired||calc.netPlayoffRequired){const gross=calc.grossPlayoffRequired,ids=gross?calc.grossCandidates:calc.netCandidates;h+=`<div class="card"><h2>Stechen · ${gross?'Brutto':'Netto'}-Pokal</h2><div class="chips">${ids.map(id=>`<button class="chip" data-trip-cup="${esc(id)}" data-trip-cup-type="${gross?'gross':'net'}" ${disabled}>${esc(travelPlayerName(id))}</button>`).join('')}</div></div>`;}
  h+=`<div class="card"><h2>Reiserunden</h2>${t.rounds.map((r,i)=>{const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);return `<div class="course-summary"><b>${i+1}. ${esc(r.courseSnapshot.name)} · ${fmtDate(r.date)}</b><div class="muted">Par ${r.courseSnapshot.par} · CR ${fmt(r.courseSnapshot.cr)} · Slope ${r.courseSnapshot.slope}</div><button class="btn small ghost" data-trip-round="${esc(r.id)}" ${disabled}>${d?'Bearbeiten':'Erfassen'}</button>${d?` <button class="btn small ghost" data-del="${esc(d.id)}" ${disabled}>Löschen</button>`:''}</div>`;}).join('')}</div>`;
- return h;
+ return h+travelStatsHtml(t)+travelHallHtml();
 }
 async function travelMutate(body){
  if(travelReadOnly())return;
  const revision=remoteRevision;state.mutating=true;remoteRevision=null;
  document.querySelectorAll('#app button,#app input,#app select').forEach(e=>e.disabled=true);
- try{const r=await requestApi({...body,expectedRevision:revision});if(!Number.isSafeInteger(r.revision))throw Error('Antwort ungültig.');travelDraft=null;state.mutating=false;await load();if(r.warning)alert(r.warning);}
+ try{const r=await requestApi({...body,expectedRevision:revision});if(!Number.isSafeInteger(r.revision))throw Error('Antwort ungültig.');if(body.action!=='updateCourses')travelDraft=null;state.mutating=false;await load();if(r.warning)alert(r.warning);}
  catch(e){state.mutating=false;state.error='Reiseänderung nicht bestätigt: '+e.message+' · Bitte aktualisieren.';render();}
 }
 function travelStartRound(t,r){
@@ -61,4 +62,28 @@ function bindTravel(){
  document.querySelectorAll('[data-trip-round]').forEach(el=>el.onclick=()=>travelStartRound(t,t.rounds.find(r=>r.id===el.dataset.tripRound)));
  document.querySelectorAll('[data-trip-cup]').forEach(el=>el.onclick=()=>{const gross=el.dataset.tripCupType==='gross';if(confirm('Pokal-Stechgewinner bestätigen?'))travelMutate({action:'travelPlayoffs',tripId:t.id,grossPlayoffWinnerId:gross?el.dataset.tripCup:t.grossPlayoffWinnerId,netPlayoffWinnerId:gross?null:el.dataset.tripCup});});
  bindDays();
+ bindTravelCourseAdmin();
+}
+
+function travelCourseAdminHtml(){
+ return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Herren Gelb. Neue Plätze stehen direkt in der Reiseplanung zur Verfügung. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
+}
+function bindTravelCourseAdmin(){
+ // Reuse the same admin editor and backend, preserving the unsaved trip plan.
+ bindCourseHandicapAdmin();
+}
+function travelStatsHtml(t){
+ const days=state.days.filter(d=>d.tripId===t.id);
+ if(!days.length)return '';
+ const rows=t.players.map(p=>{
+  const results=days.flatMap(d=>d.players.filter(x=>x.playerId===p.playerId));
+  return {name:p.name,results,nearest:days.reduce((a,d)=>a+d.specials.filter(s=>/nearest/i.test(s.name)&&s.winner===p.name).length,0),longest:days.reduce((a,d)=>a+d.specials.filter(s=>/longest/i.test(s.name)&&s.winner===p.name).length,0)};
+ });
+ const scores=days.flatMap(d=>d.players.map(p=>({name:p.name,brutto:p.brutto,netto:p.brutto-p.vorgabe,round:t.rounds.findIndex(r=>r.id===d.tripRoundId)+1})));
+ const best=(k)=>{const min=Math.min(...scores.map(p=>p[k]));return scores.filter(p=>p[k]===min).map(p=>esc(p.name)+' · R'+p.round).join(', ')+' · '+fmt(min);};
+ return `<details class="card"><summary><b>Reisestatistik</b></summary><div class="scroll"><table><thead><tr><th class="l">Spieler</th><th>Runden</th><th>Nearest</th><th>Longest</th>${CONFIG.EXTRAS.map(x=>'<th>'+esc(x.short)+'</th>').join('')}</tr></thead><tbody>${rows.map(p=>`<tr><td class="l"><b>${esc(p.name)}</b></td><td>${p.results.length}</td><td>${p.nearest}</td><td>${p.longest}</td>${CONFIG.EXTRAS.map(x=>'<td>'+p.results.reduce((n,r)=>n+num(r[x.key]),0)+'</td>').join('')}</tr>`).join('')}</tbody></table></div><p><b>Beste Brutto-Runde:</b> ${best('brutto')}</p><p><b>Beste Netto-Runde:</b> ${best('netto')}</p></details>`;
+}
+function travelHallHtml(){
+ const records=remoteTrips.filter(t=>t.season!=='2026').map(t=>({t,calc:travelStandings(t,state.days)})).filter(x=>x.calc.grossWinner&&x.calc.netWinner).sort((a,b)=>b.t.season.localeCompare(a.t.season));
+ return `<details class="card"><summary><b>EGE-Ruhmeshalle</b></summary>${records.length?`<div class="scroll"><table><thead><tr><th>Jahr</th><th>Brutto-Pokal</th><th>Netto-Pokal</th></tr></thead><tbody>${records.map(({t,calc})=>`<tr><td>${esc(t.season)}</td><td>${esc(travelPlayerName(calc.grossWinner))}</td><td>${esc(travelPlayerName(calc.netWinner))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Noch keine abgeschlossene offizielle Reise. Historische Pokalsieger werden separat ergänzt.</p>'}</details>`;
 }
