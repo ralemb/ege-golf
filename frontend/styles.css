@@ -179,3 +179,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .course-summary .muted{margin-top:4px}
 .course-admin{margin-top:12px}.course-admin summary{cursor:pointer;color:var(--green);padding:10px 0;font-weight:600}.course-admin .pcard{margin-top:10px}.course-admin .grid{margin:8px 0}.course-check{display:flex;align-items:center;gap:8px;min-height:44px}.course-check input{width:20px;min-height:20px;height:20px}.course-admin #course_save{margin-top:10px}
 @media(min-width:601px){.hcp-edit-row{grid-template-columns:minmax(0,1fr) 110px auto;gap:16px}}
+
+/* Mobile-first round entry: scores and HCPI remain readable on narrow screens. */
+.round-score-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.round-score-fields label.f{min-width:0}
+.round-score-fields input{min-width:0;font-size:16px}
+.round-score-fields input[readonly]{background:var(--green-soft);color:var(--green);font-weight:700}
+.round-score-fields .course-check{font-size:13px;line-height:1.2}
+.round-score-fields .course-check input{flex:none}
+.round-score-fields [data-calculated-i]{font-size:12px;align-self:center}
+.round-score-fields .hcp-current-save{grid-column:1/-1;justify-self:start;min-height:44px}
+#f_course_select{max-width:100%;text-overflow:ellipsis}
+#f_course_select + input{margin-top:4px}
+@media(min-width:601px){.round-score-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.round-score-fields .hcp-current-save{grid-column:auto;justify-self:stretch}}
+@media(max-width:340px){.round-score-fields{grid-template-columns:1fr}}
