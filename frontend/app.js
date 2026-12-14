@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.38';
+const APP_VERSION = '0.2.39';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -93,14 +93,14 @@ function viewDays() {
   if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
   const countedByPlayer = new Map(standings(state.season).map(p=>[p.name,p.counted]));
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
-    const rows = computeDay(d).sort((a, b) => a.net - b.net || a.name.localeCompare(b.name));
+    const rows = computeDay(d).sort((a, b) => a.place - b.place || a.net - b.net || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
     return `<div class="card match-day-card">
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
         <div class="muted">${d.course ? esc(d.course) + ' · ' : ''}${d.players.length} Spieler · ${d.mode === 'netto' ? 'Netto' : 'Brutto'}-Zählspiel</div></div>
         </div>
       <div class="day-results">
-        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">${d.mode==='netto'?esc(r.brutto)+' · Vorg. '+fmt(num(r.vorgabe))+' · <strong>Netto '+fmt(r.net)+'</strong>':'<strong>'+esc(r.brutto)+'</strong>'}</div>${dayResultExtras(r,sp)}</div><div class="day-total"><strong class="${countedByPlayer.get(r.name)?.has(d.id)?'':'day-points-struck'}">${fmt(r.dayPts)}</strong><span>${countedByPlayer.get(r.name)?.has(d.id)?'Punkte':'Streichergebnis'}</span><small class="day-point-breakdown" title="Immer zählende Zusatzpunkte" aria-label="${esc('Immer zählende Zusatzpunkte '+signed(r.alwaysPts))}">${r.alwaysPts?'<span class="'+(r.alwaysPts>0?'day-extra-positive':'day-extra-negative')+'">'+signed(r.alwaysPts)+'</span>':''}</small></div></div>`).join('')}
+        ${rows.map((r,i)=>`<div class="day-player"><span class="rank r${r.place}">${r.place}</span><div class="day-player-info"><b>${esc(r.name)}</b><div class="day-strokes">${d.mode==='netto'?esc(r.brutto)+' · Vorg. '+fmt(num(r.vorgabe))+' · <strong>Netto '+fmt(r.net)+'</strong>':'<strong>'+esc(r.brutto)+'</strong>'}</div>${r.playoffWon?'<span class="cell-sub day-extra-special">Stechen gewonnen</span>':''}${dayResultExtras(r,sp)}</div><div class="day-total"><strong class="${countedByPlayer.get(r.name)?.has(d.id)?'':'day-points-struck'}">${fmt(r.dayPts)}</strong><span>${countedByPlayer.get(r.name)?.has(d.id)?'Punkte':'Streichergebnis'}</span><small class="day-point-breakdown" title="Immer zählende Zusatzpunkte" aria-label="${esc('Immer zählende Zusatzpunkte '+signed(r.alwaysPts))}">${r.alwaysPts?'<span class="'+(r.alwaysPts>0?'day-extra-positive':'day-extra-negative')+'">'+signed(r.alwaysPts)+'</span>':''}</small></div></div>`).join('')}
       </div>
       <div class="day-quiet-actions"><button type="button" class="day-quiet-edit" data-edit="${esc(d.id)}">Bearbeiten</button><button type="button" class="day-quiet-delete" data-del="${esc(d.id)}">Löschen</button></div>
     </div>`;
@@ -227,7 +227,7 @@ function viewEntry() {
         <div class="entry-special-name" id="special_name_${i}">${esc(s.name)}</div>
         <label class="f">Gewinner<select aria-labelledby="special_name_${i}" data-sp="${i}" data-spk="winner"><option value="">– keiner –</option>${sel.map(nm => `<option ${s.winner === nm ? 'selected' : ''}>${esc(nm)}</option>`).join('')}</select></label></div>`).join('')}</div>`;
     }
-    h += `<div class="card"><h2>Vorschau</h2><div id="preview"></div>
+    h += `<div class="card"><h2>Vorschau</h2><div id="entry_playoff"></div><div id="preview"></div>
       <div class="row" style="margin-top:14px"><button class="btn block" id="f_save">${f._edit ? 'Änderungen speichern' : 'Spieltag speichern'}</button>
       ${f._edit ? '<button class="btn ghost block" id="f_cancel">Abbrechen</button>' : ''}</div><div id="f_msg"></div></div>`;
   }
@@ -246,12 +246,20 @@ function previewHtml() {
 
 function bindEntry() {
   const f = state.form;
-  const upd = () => { document.querySelectorAll('[data-net-score]').forEach(el=>{el.value=entryNetScore(f.players[Number(el.dataset.netScore)]);}); const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
+  const upd = () => {
+    const candidates=remotePlayoffEnabled?playoffCandidates(f):[];
+    if(!candidates.includes(f.playoffWinner))f.playoffWinner='';
+    const box=$('#entry_playoff');
+    if(box){
+      box.innerHTML=candidates.length?`<div class="pcard playoff-box"><b>Stechen um den Tagessieg</b><p class="muted">Wer hat das Stechen gewonnen?</p><div class="chips">${candidates.map(n=>`<button type="button" class="chip ${f.playoffWinner===n?'on':''}" aria-pressed="${f.playoffWinner===n}" data-entry-playoff="${esc(n)}">${esc(n)}</button>`).join('')}</div>${f.playoffWinner?'':'<p class="muted">Bitte vor dem Speichern einen Stechgewinner auswählen.</p>'}</div>`:'';
+      box.querySelectorAll('[data-entry-playoff]').forEach(b=>b.onclick=()=>{f.playoffWinner=b.dataset.entryPlayoff;upd();});
+    }
+    document.querySelectorAll('[data-net-score]').forEach(el=>{el.value=entryNetScore(f.players[Number(el.dataset.netScore)]);}); const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
   $('#f_date').oninput = e => f.date = e.target.value;
   if($('#f_course'))$('#f_course').oninput = e => f.course = e.target.value;
   const chooseCourse = id=>{
    if(f._edit&&f.courseId&&!id){alert('Ein gespeicherter Platz kann nicht durch Freitext ersetzt werden.');render();return;}
-   f.courseId=id||null;
+   f.playoffWinner='';f.courseId=id||null;
    const c=selectedCourse(f);if(c)f.course=c.name+' · '+c.variant;else{f.course='';f.players.forEach(p=>{if(!p.manualHandicap)p.vorgabe='';});}
    f.players.forEach(p=>{if(typeof p.manualHandicap!=='boolean')p.manualHandicap=false;});refreshHandicaps(f);render();
   };
@@ -260,7 +268,7 @@ function bindEntry() {
   document.querySelectorAll('[data-hcpi-i]').forEach(el=>el.oninput=()=>{
    const i=Number(el.dataset.hcpiI),p=f.players[i],raw=el.value.trim().replace(',','.').replace('−','-');
    p.hcpi=raw===''?null:/^[+-]?\d+(\.\d)?$/.test(raw)&&Math.abs(Number(raw))<=54?Number(raw):null;
-   p._invalidHcpi=raw!==''&&p.hcpi===null;
+   p._invalidHcpi=raw!==''&&p.hcpi===null;f.playoffWinner='';
    refreshHandicaps(f);const v=document.querySelector('input[data-i="'+i+'"][data-k="vorgabe"]');if(v&&!p.manualHandicap)v.value=p.vorgabe;const calc=document.querySelector('[data-calculated-i="'+i+'"]');if(calc)calc.textContent='Berechnet: '+(p.calculatedHandicap??'–');upd();
   });
   document.querySelectorAll('[data-current-hcp]').forEach(btn=>btn.onclick=async()=>{
@@ -275,10 +283,10 @@ function bindEntry() {
       state.mutating=false;await load();alert(result.warning||'Aktueller HCPI gespeichert. Deine Spieltagseingaben bleiben erhalten.');
     }catch(e){state.mutating=false;state.error='HCPI-Änderung nicht bestätigt: '+e.message+'. Bitte aktualisieren.';render();}
   });
-  document.querySelectorAll('[data-manual-i]').forEach(el=>el.onchange=()=>{f.players[Number(el.dataset.manualI)].manualHandicap=el.checked;refreshHandicaps(f);render();});
-  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { f.mode = b.dataset.mode; render(); });
+  document.querySelectorAll('[data-manual-i]').forEach(el=>el.onchange=()=>{f.playoffWinner='';f.players[Number(el.dataset.manualI)].manualHandicap=el.checked;refreshHandicaps(f);render();});
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { f.playoffWinner='';f.mode = b.dataset.mode; render(); });
   document.querySelectorAll('[data-player]').forEach(b => b.onclick = () => {
-    const nm = b.dataset.player;
+    f.playoffWinner='';const nm = b.dataset.player;
     if (f.players.some(p => p.name === nm)) {
       f.players = f.players.filter(p => p.name !== nm);
       f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
@@ -288,7 +296,7 @@ function bindEntry() {
     }
     render();
   });
-  document.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { f.players[+inp.dataset.i][inp.dataset.k] = inp.value; upd(); });
+  document.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { f.playoffWinner='';f.players[+inp.dataset.i][inp.dataset.k] = inp.value; upd(); });
   document.querySelectorAll('button[data-d]').forEach(b => b.onclick = () => {
     const p = f.players[+b.dataset.i], k = b.dataset.k;
     p[k] = Math.max(0, num(p[k]) + +b.dataset.d);
@@ -302,6 +310,8 @@ function bindEntry() {
     if (!f.date) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte ein Datum wählen.</div>`; return; }
     if (f.players.some(p => String(p.brutto).trim() === '' || !Number.isInteger(Number(p.brutto)) || Number(p.brutto) < 1 || Number(p.brutto) > 500)) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte für alle Spieler gültige Brutto-Schläge eintragen.</div>`; return; }
     if(f.courseId&&f.players.some(p=>p._invalidHcpi||(p.manualHandicap&&(String(p.vorgabe).trim()===''||!Number.isInteger(Number(p.vorgabe))))||(!p.manualHandicap&&p.hcpi==null&&f.mode==='netto'))){msg.textContent='Bitte gültigen HCPI oder eine manuelle ganzzahlige Spielvorgabe für alle Spieler eintragen.';return;}
+    if(remotePlayoffEnabled&&f.mode==='netto'&&f.players.some(p=>String(p.vorgabe).trim()===''||!Number.isFinite(Number(p.vorgabe)))){msg.textContent='Bitte alle Spielvorgaben eintragen.';return;}
+    if(remotePlayoffEnabled&&playoffCandidates(f).length&&!playoffCandidates(f).includes(f.playoffWinner)){msg.textContent='Bitte den Gewinner des Stechens auswählen.';return;}
     const day = JSON.parse(JSON.stringify(f));
     delete day._edit;
     if (day.players.length < 3) day.specials = [];
@@ -447,7 +457,7 @@ function viewSettings() {
     <div class="scroll" style="margin-top:12px"><table class="extra-rules"><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}${x.key==='ass'?' <small class="muted rule-aside">(Albatross wird gleich gewertet)</small>':''}${x.key==='strafe'?'<div class="rule-aside muted">Mehr als 3 Minuten zu spät<br>Keinen Birdie-Schnaps dabei, aber Birdie gespielt<br>Absichtliches Schlägerwerfen<br>Absichtliche Beschädigung am Platz</div>':''}</td><td class="${x.pts>0?'pos':'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
     <ul class="muted" style="padding-left:18px;margin:12px 0 0">
       <li>Weniger Schläge = besserer Platz. Bei Netto wird die Spielvorgabe vom Brutto abgezogen.</li>
-      <li>Gleichstand: Die Spieler teilen sich die Punkte der belegten Plätze (z. B. zwei Erste im 4er: je (6+4)/2 = 5).</li>
+      <li>${remotePlayoffEnabled?'Gleichstand um den Tagessieg: Stechen entscheidet den ersten Platz; übrige schlaggleiche Spieler teilen die verbleibenden Platzierungspunkte. Andere Gleichstände teilen die belegten Platzpunkte.':'Gleichstand: Die Spieler teilen sich die Punkte der belegten Plätze. Stechregel folgt nach Aktivierung.'}</li>
       <li>Es zählen die besten ${CONFIG.BEST_N} Spieltage${CONFIG.SPECIALS_ALWAYS_COUNT ? '' : ' (Platzierung + Nearest/Longest)'}.</li>
       <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
     </ul></div>
