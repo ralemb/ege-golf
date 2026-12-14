@@ -40,9 +40,6 @@ function viewTravel(){
  if(!remoteTravelEnabled)return '<div class="card"><h2>EGE-Reise</h2><p>Die Reisefunktion ist vorbereitet. Die gemeinsame Datenbank muss noch freigeschaltet werden.</p></div>';
  const t=currentTrip(),ro=travelReadOnly(),disabled=ro?'disabled':'';
  let h=travelHeroHtml(t);if(!t&&String(state.season)==='2027')h+=travelProposalHtml();
- if(travelDraft?.season===state.season&&!ro)h+=travelPlanHtml(t);
- else h+=`<div class="card"><button class="btn ghost" id="trip_edit_plan" ${disabled}>${t?'Reiseplanung bearbeiten':'Reise vorbereiten'}</button></div>`;
- if(!ro)h+=travelCourseAdminHtml();
  if(!t)return h+(String(state.season)==='2027'?'':'<div class="card muted">Noch keine Reise für diese Saison geplant.</div>');
  const calc=travelStandings(t,state.days);
  if(t.ready===false)h+='<div class="card major-plan-note"><b>Vorläufig gespeichert</b><br>Ergebniserfassung erst nach verbindlicher Freigabe von Ratings und HCPI.</div>';
@@ -51,6 +48,11 @@ function viewTravel(){
  if(calc.grossPlayoffRequired||calc.netPlayoffRequired){const gross=calc.grossPlayoffRequired,ids=gross?calc.grossCandidates:calc.netCandidates;h+=`<div class="card"><h2>Stechen · ${gross?'Brutto':'Netto'}-Pokal</h2><div class="chips">${ids.map(id=>`<button class="chip" data-trip-cup="${esc(id)}" data-trip-cup-type="${gross?'gross':'net'}" ${disabled}>${esc(travelPlayerName(id))}</button>`).join('')}</div></div>`;}
  h+=`<div class="card hall-section major-plan"><h2>Reiserunden</h2>${t.rounds.map((r,i)=>{const d=state.days.find(d=>d.tripId===t.id&&d.tripRoundId===r.id);return `<div class="major-round"><span class="major-round-number ${i===t.rounds.length-1?'major-final':''}">R${i+1}</span><div><small>${fmtDate(r.date)} · ${i===t.rounds.length-1?'Finalrunde':'Turnierrunde'}</small><b>${esc(r.courseSnapshot.name)}</b><small>Par ${r.courseSnapshot.par} · CR ${fmt(r.courseSnapshot.cr)} · Slope ${r.courseSnapshot.slope}</small><button class="btn small ghost" data-trip-round="${esc(r.id)}" ${t.ready===false?'disabled':disabled}>${d?'Bearbeiten':'Erfassen'}</button>${d?` <button class="btn small ghost" data-del="${esc(d.id)}" ${disabled}>Löschen</button>`:''}</div></div>`;}).join('')}</div>`;
  return h+travelStatsHtml(t);
+}
+function travelAdminHtml(){
+ const t=currentTrip(),ro=travelReadOnly();
+ if(ro)return '';
+ return `<details class="card" ${travelDraft?.season===state.season?'open':''}><summary><b>Reiseplanung · ${esc(state.season)}</b></summary>${travelDraft?.season===state.season?travelPlanHtml(t):`<p class="muted">${t?'Gespeicherte Reise · '+(t.ready===false?'vorläufig':'freigegeben'):'Noch keine gespeicherte Reise.'}</p><button class="btn ghost" id="trip_edit_plan">${t?'Reiseplanung bearbeiten':'Reise vorbereiten'}</button>`}</details>`;
 }
 async function travelMutate(body){
  if(travelReadOnly())return;
@@ -67,7 +69,7 @@ function travelStartRound(t,r){
  else{const f=blankForm();Object.assign(f,{tripId:t.id,tripRoundId:r.id,majorFactor:1.5,date:r.date,courseId:r.courseId,courseSnapshot:r.courseSnapshot,course:r.courseSnapshot.name+' · '+r.courseSnapshot.variant,mode:'netto',players:t.players.map(p=>({...blankPlayer(p.name),hcpi:p.hcpi,manualHandicap:false}))});state.form=f;}
  refreshHandicaps(state.form);setView('entry');
 }
-function bindTravel(){
+function bindTravel(admin=false){
  if(travelReadOnly())return;
  const t=currentTrip(),bind=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
  bind('trip_edit_plan',()=>{travelDraft=travelNewDraft(t);render();});
@@ -85,11 +87,11 @@ function bindTravel(){
  document.querySelectorAll('[data-trip-round]').forEach(el=>el.onclick=()=>travelStartRound(t,t.rounds.find(r=>r.id===el.dataset.tripRound)));
  document.querySelectorAll('[data-trip-cup]').forEach(el=>el.onclick=()=>{const gross=el.dataset.tripCupType==='gross';if(confirm('Pokal-Stechgewinner bestätigen?'))travelMutate({action:'travelPlayoffs',tripId:t.id,grossPlayoffWinnerId:gross?el.dataset.tripCup:t.grossPlayoffWinnerId,netPlayoffWinnerId:gross?null:el.dataset.tripCup});});
  bindDays();
- bindTravelCourseAdmin();
+ if(admin)bindTravelCourseAdmin();
 }
 
 function travelCourseAdminHtml(){
- return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Herren Gelb. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><button class="btn ghost" id="course_import_2027">Dänemark 2027 · vier Reiseplätze vorbereiten</button><p class="muted">Übernimmt nur fehlende Plätze als Entwurf. Bestehende Ratings bleiben unverändert. Speicherung mit Admin-Passwort.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
+ return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Abschläge in der Variante hinterlegen. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><button class="btn ghost" id="course_import_2027">Dänemark 2027 · vier Reiseplätze vorbereiten</button><p class="muted">Übernimmt nur fehlende Plätze als Entwurf. Bestehende Ratings bleiben unverändert. Speicherung mit Admin-Passwort.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
 }
 function bindTravelCourseAdmin(){
  // Reuse the same admin editor and backend, preserving the unsaved trip plan.
