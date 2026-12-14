@@ -26,8 +26,8 @@ function read_(db) {
   // Read via the same API used for writes, avoiding SpreadsheetApp read caches.
   const versionRows=Sheets.Spreadsheets.Values.get(db.getId(),"'Einstellungen'!A:B",{valueRenderOption:'UNFORMATTED_VALUE'}).values||[];
   const version=versionRows.filter(r=>r[0]==='schema_version');
-  if(version.length!==1||!['1','2'].includes(String(version[0][1])))fail_('Datenstruktur ungültig.');
-  const headers=String(version[0][1])==='2'?V2_HEADERS:V1_HEADERS;
+  if(version.length!==1||!['1','2','3'].includes(String(version[0][1])))fail_('Datenstruktur ungültig.');
+  const headers=headersFor_(String(version[0][1]));
   const names=Object.keys(headers);
   const response=Sheets.Spreadsheets.Values.batchGet(db.getId(),{
     ranges:names.map(n=>"'"+n.replace(/'/g,"''")+"'!A:"+String.fromCharCode(64+headers[n].split(' ').length)),
@@ -63,20 +63,21 @@ function validateRules_(r) {
   if(!r||typeof r!=='object') fail_('Regeln fehlen.');
   const out={best_n:integer_(r.best_n,1,100),place_points:{},special_points:{},special_count:integer_(r.special_count,0,10),specials_always_count:r.specials_always_count,extras:{}};
   if(typeof out.specials_always_count!=='boolean') fail_('Ungültige Sonderwertungsregel.');
-  for(let n=2;n<=5;n++){
+  for(let n=2;n<=(Object.prototype.hasOwnProperty.call(r.extras||{},'zehner')?4:5);n++){
     const a=r.place_points&&r.place_points[n]; if(!Array.isArray(a)||a.length!==n) fail_('Platzpunkte ungültig.');
     out.place_points[n]=a.map(v=>number_(v,0,100));
     out.special_points[n]=number_(r.special_points&&r.special_points[n],0,100);
   }
   if(out.special_points[2]!==0) fail_('Bei zwei Spielern keine Sonderwertung.');
   EXTRAS.forEach(k=>out.extras[k]=number_(r.extras&&r.extras[k],-100,100));
+  if(Object.prototype.hasOwnProperty.call(r.extras||{},'zehner'))out.extras.zehner=number_(r.extras.zehner,-100,100);
   return out;
 }
 function dayRows_(s,d,old,rev,now) {
   if(!d||typeof d!=='object') fail_('Spieltag fehlt.');
   const id=id_(d.id), version=old?old[5]:setting_(s,'aktive_regelversion'), r=rules_(s,version);
   if(!['brutto','netto'].includes(d.mode)) fail_('Spielform ungültig.');
-  if(!Array.isArray(d.players)||d.players.length<2||d.players.length>5) fail_('2 bis 5 Spieler erforderlich.');
+  if(!Array.isArray(d.players)||d.players.length<2||d.players.length>(setting_(s,'schema_version')==='3'?4:5)) fail_('2 bis '+(setting_(s,'schema_version')==='3'?4:5)+' Spieler erforderlich.');
   const seen=new Set(), results=d.players.map(p=>{
     const pid=id_(p.playerId);
     if(seen.has(pid)||!s.Spieler.some(x=>x[0]===pid&&(x[2]===true||(old&&s.Ergebnisse.some(e=>e[0]===id&&e[1]===pid))))) fail_('Spieler ungültig oder doppelt.');
@@ -132,10 +133,10 @@ function attachRoundMetadata_(s,d,old,x){
 }
 function public_(s) {
   const versions=Object.create(null); [...new Set(s.Regeln.map(r=>r[0]))].forEach(v=>versions[v]=rules_(s,v));
-  return {ok:true,schemaVersion:Number(setting_(s,'schema_version')),roundMetadata:setting_(s,'schema_version')==='2',courses:(s.Golfplätze||[]).map(coursePublic_),defaultCourseId:s.Einstellungen.find(r=>r[0]==='standard_platz_id')?.[1]||null,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
+  return {ok:true,schemaVersion:Number(setting_(s,'schema_version')),roundMetadata:setting_(s,'schema_version')!=='1',tennerEnabled:setting_(s,'schema_version')==='3',courses:(s.Golfplätze||[]).map(coursePublic_),defaultCourseId:s.Einstellungen.find(r=>r[0]==='standard_platz_id')?.[1]||null,revision:revision_(s),activeRuleVersion:setting_(s,'aktive_regelversion'),rules:versions,
     players:s.Spieler.map(r=>({id:r[0],name:r[1],active:r[2]===true,hcpi:r[3]===''||r[3]==null?null:r[3]})),
     days:s.Spieltage.filter(r=>!r[9]).map(r=>({id:r[0],date:String(r[1]).slice(0,10),course:r[2],mode:r[3],specials:JSON.parse(r[4]),ruleVersion:r[5],revision:Number(r[6]),createdAt:r[7],updatedAt:r[8],courseId:r[10]||null,courseSnapshot:r[11]?JSON.parse(r[11]):null,
-      players:s.Ergebnisse.filter(e=>e[0]===r[0]).map(e=>Object.assign({playerId:e[1],brutto:e[2],vorgabe:e[3],hcpi:e[10]===''||e[10]==null?null:e[10],calculatedHandicap:e[11]===''||e[11]==null?null:e[11],manualHandicap:typeof e[12]==='boolean'?e[12]:null},Object.fromEntries(EXTRAS.map((k,i)=>[k,e[i+4]]))))}))};
+      players:s.Ergebnisse.filter(e=>e[0]===r[0]).map(e=>Object.assign({playerId:e[1],brutto:e[2],vorgabe:e[3],hcpi:e[10]===''||e[10]==null?null:e[10],calculatedHandicap:e[11]===''||e[11]==null?null:e[11],manualHandicap:typeof e[12]==='boolean'?e[12]:null,zehner:e[13]??0},Object.fromEntries(EXTRAS.map((k,i)=>[k,e[i+4]]))))}))};
 }
 function snapshot_(folder,s,label) {
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
@@ -145,8 +146,8 @@ function snapshot_(folder,s,label) {
 // Sheets API batchUpdate is atomic across all six tabs. Use RAW typed cell values.
 function write_(db,s) {
   const existing=read_(db), version=setting_(s,'schema_version'), oldVersion=setting_(existing,'schema_version');
-  if(!['1','2'].includes(version)||oldVersion==='2'&&version!=='2')fail_('Datenstruktur ungültig.');
-  const headers=version==='2'?V2_HEADERS:V1_HEADERS;
+  if(!['1','2','3'].includes(version)||Number(version)<Number(oldVersion))fail_('Datenstruktur ungültig.');
+  const headers=headersFor_(version);
   validateShape(s,headers);
   const meta=Sheets.Spreadsheets.get(db.getId(),{fields:'sheets(properties(sheetId,title,gridProperties(rowCount,columnCount)))'});
   const req=[], used=new Set(meta.sheets.map(x=>x.properties.sheetId));
@@ -194,11 +195,11 @@ function restoreState_(folder,id) {
   const file=DriveApp.getFileById(id_(id)), parents=file.getParents();
   let allowed=false;while(parents.hasNext())if(parents.next().getId()===folder.getId())allowed=true;
   if(!allowed||!/^ege-.*\.json$/.test(file.getName())||file.getName().includes('-candidate-')||file.getSize()>10000000) fail_('Sicherung ungültig.');
-  const x=JSON.parse(file.getBlob().getDataAsString()); if(!['ege-golf-v1','ege-golf-v2'].includes(x.format)||!x.state)fail_('Sicherungsformat ungültig.');
+  const x=JSON.parse(file.getBlob().getDataAsString()); if(!['ege-golf-v1','ege-golf-v2','ege-golf-v3'].includes(x.format)||!x.state)fail_('Sicherungsformat ungültig.');
   const s=x.state;
   const version=setting_(s,'schema_version');
   if(x.format!=='ege-golf-v'+version)fail_('Sicherungsformat ungültig.');
-  validateShape(s,version==='2'?V2_HEADERS:V1_HEADERS);
+  validateShape(s,headersFor_(version));
   public_(s); return s;
 }
 function mutate_(c,db,s,b) {
@@ -210,9 +211,10 @@ function mutate_(c,db,s,b) {
       target=id_(b.day&&b.day.id); const old=next.Spieltage.find(r=>r[0]===target);
       if(old&&old[9])fail_('Spieltag wurde gelöscht.');
       const x=dayRows_(next,b.day,old,nr,now);
-      if(setting_(next,'schema_version')==='2'){
+      if(setting_(next,'schema_version')!=='1'){
         attachRoundMetadata_(next,b.day,old,x);
       }
+      if(setting_(next,'schema_version')==='3')x.results.forEach((e,i)=>{if(!Object.prototype.hasOwnProperty.call(b.day.players[i],'zehner'))fail_('Spieltag benötigt die neue App-Version.');e.push(integer_(b.day.players[i].zehner,0,100));});
       next.Spieltage=next.Spieltage.filter(r=>r[0]!==target).concat([x.day]);
       next.Ergebnisse=next.Ergebnisse.filter(r=>r[0]!==target).concat(x.results);break;
     }
@@ -221,14 +223,14 @@ function mutate_(c,db,s,b) {
       d[6]=nr;d[8]=now;d[9]=now;break;
     }
     case 'updateHandicap': {
-      if(setting_(next,'schema_version')!=='2')fail_('Datenstruktur ungültig.');
+      if(setting_(next,'schema_version')==='1')fail_('Datenstruktur ungültig.');
       target=id_(b.playerId);
       const p=next.Spieler.find(r=>r[0]===target&&r[2]===true);
       if(!p)fail_('Spieler ungültig.');
       p[3]=hcpiValue_(b.hcpi);break;
     }
     case 'updateCourses': {
-      if(setting_(next,'schema_version')!=='2'||!Array.isArray(b.courses)||b.courses.length<1||b.courses.length>200)fail_('Ungültige Platzliste.');
+      if(setting_(next,'schema_version')==='1'||!Array.isArray(b.courses)||b.courses.length<1||b.courses.length>200)fail_('Ungültige Platzliste.');
       const rows=b.courses.map(courseRow_),ids=new Set(rows.map(r=>r[0]));
       if(ids.size!==rows.length||next.Golfplätze.some(r=>!ids.has(r[0])))fail_('Ungültige Platzliste: bestehende Plätze nur deaktivieren.');
       const home=id_(b.defaultCourseId);
@@ -236,6 +238,7 @@ function mutate_(c,db,s,b) {
       next.Golfplätze=rows;setSetting_(next,'standard_platz_id',home);break;
     }
     case 'updateRules': {
+      if(setting_(next,'schema_version')==='3')fail_('Regeln werden derzeit nur gemeinsam festgelegt.');
       const r=validateRules_(b.rules),v='v-'+Utilities.getUuid();
       Object.keys(r).forEach(k=>next.Regeln.push([v,k,JSON.stringify(r[k])]));
       setSetting_(next,'aktive_regelversion',v);break;
@@ -245,15 +248,16 @@ function mutate_(c,db,s,b) {
       const ids=new Set(),names=new Set();
       const rows=b.players.map(p=>{const id=id_(p.id),name=str_(p.name,80,false);if(ids.has(id)||names.has(name.toLowerCase())||typeof p.active!=='boolean')fail_('Spieler ungültig oder doppelt.');ids.add(id);names.add(name.toLowerCase());return [id,name,p.active];});
       if(next.Spieler.some(r=>!ids.has(r[0]))||rows.filter(r=>r[2]).length<2)fail_('Bestehende Spieler nur deaktivieren, mindestens zwei aktiv.');
-      if(setting_(next,'schema_version')==='2')rows.forEach(r=>r.push(next.Spieler.find(p=>p[0]===r[0])?.[3]??''));
+      if(setting_(next,'schema_version')!=='1')rows.forEach(r=>r.push(next.Spieler.find(p=>p[0]===r[0])?.[3]??''));
       next.Spieler=rows;break;
     }
     case 'restoreBackup': {
       let restored=restoreState_(DriveApp.getFolderById(c.folder),b.backupId);
       const version=setting_(next,'schema_version');
-      if(version==='2')restored=migrateState(restored);
+      if(version==='3')restored=migrateRulesV3_(restored);
+      else if(version==='2')restored=migrateState(restored);
       else if(setting_(restored,'schema_version')!=='1')fail_('Sicherungsformat ungültig.');
-      Object.keys(version==='2'?V2_HEADERS:V1_HEADERS).filter(n=>n!=='Änderungsprotokoll').forEach(n=>next[n]=restored[n]);
+      Object.keys(headersFor_(version)).filter(n=>n!=='Änderungsprotokoll').forEach(n=>next[n]=restored[n]);
       next.Spieltage.forEach(r=>r[6]=nr);break;
     }
     default:fail_('Aktion unbekannt.');
@@ -362,7 +366,7 @@ function seedDemoData() {
     for(let i=0;i<10;i++){
       const n=i===2?2:i===4?3:4;
       const d={id:'demo-'+i,date:'2026-'+String(3+Math.floor(i/2)).padStart(2,'0')+'-'+(i%2?'21':'07'),course:'Demo Golfclub',mode:i%3===0?'netto':'brutto',players:ps.slice(0,n).map((p,j)=>({playerId:p[0],brutto:80+(i*7+j*11)%24,vorgabe:10+j*3,birdie:(i+j)%3===0?1:0,vierputt:(i+j)%5===0?1:0})),specials:n===2?[]:[{name:'Nearest to the Pin',winner:ps[i%3][0]},{name:'Longest Drive',winner:ps[(i+1)%3][0]}]};
-      const x=dayRows_(next,d,null,rev,now);if(setting_(next,'schema_version')==='2'){x.day.push('','');x.results.forEach(e=>e.push('','',''));}next.Spieltage.push(x.day);next.Ergebnisse.push(...x.results);
+      const x=dayRows_(next,d,null,rev,now);if(setting_(next,'schema_version')!=='1'){x.day.push('','');x.results.forEach(e=>e.push('','',''));}if(setting_(next,'schema_version')==='3')x.results.forEach(e=>e.push(0));next.Spieltage.push(x.day);next.Ergebnisse.push(...x.results);
     }
     setSetting_(next,'revision',rev);
     const folder=DriveApp.getFolderById(c.folder),before=snapshot_(folder,s,'before'),after=snapshot_(folder,next,'candidate');
@@ -389,6 +393,8 @@ function cleanupFailedIntegration_() {
 
 const V1_HEADERS={Spieltage:'id datum golfplatz modus sonderwertungen_json regelversion revision erstellt_utc geaendert_utc geloescht_utc',Ergebnisse:'spieltag_id spieler_id brutto vorgabe birdie eagle ass lady vierputt strafe',Spieler:'id anzeigename aktiv',Regeln:'version schluessel wert_json',Einstellungen:'schluessel wert','Änderungsprotokoll':'revision zeit_utc aktion spieltag_id backup_vorher backup_nachher status'};
 const V2_HEADERS={...V1_HEADERS,Spieltage:V1_HEADERS.Spieltage+' platz_id platz_snapshot_json',Ergebnisse:V1_HEADERS.Ergebnisse+' hcpi_snapshot vorgabe_berechnet vorgabe_manuell',Spieler:V1_HEADERS.Spieler+' hcpi',Golfplätze:'id anlage variante lochzahl par cr slope aktiv'};
+const V3_HEADERS={...V2_HEADERS,Ergebnisse:V2_HEADERS.Ergebnisse+' zehner'};
+function headersFor_(v){if(v==='1')return V1_HEADERS;if(v==='2')return V2_HEADERS;if(v==='3')return V3_HEADERS;fail_('Datenstruktur ungültig.');}
 const HOME_ROWS=[['re-18','GC Recklinghausen','1–18',18,72,71.7,131,true],['re-9a','GC Recklinghausen','1–9',9,35,35.5,130,true],['re-9b','GC Recklinghausen','10–18',9,37,36.1,134,true]];
 function validateShape(s,headers){
  if(!s||typeof s!=='object')throw Error('Missing state');
@@ -428,7 +434,7 @@ function schemaMigrationPreview() {
 function schemaMigrationCommit() {
  return locked_(()=>{
   const c=config_(),db=db_(c),old=read_(db);
-  if(setting_(old,'schema_version')==='2')return {ok:true,unchanged:true,revision:revision_(old)};
+  if(setting_(old,'schema_version')!=='1')return {ok:true,unchanged:true,revision:revision_(old)};
   const next=migrateState(old),nr=revision_(old)+1,now=new Date().toISOString();
   setSetting_(next,'revision',nr);
   const folder=DriveApp.getFolderById(c.folder),before=snapshot_(folder,old,'before'),after=snapshot_(folder,next,'candidate');
@@ -437,6 +443,40 @@ function schemaMigrationCommit() {
   let warning='';
   try{const f=DriveApp.getFileById(after);f.setName(f.getName().replace('-candidate-','-after-'));}catch(e){warning='Backup-Markierung prüfen.';}
   const actual=read_(db);validateShape(actual,V2_HEADERS);
+  if(revision_(actual)!==nr)fail_('Datenstruktur ungültig nach Migration.');
+  const result={ok:true,revision:nr,warning};Logger.log(JSON.stringify(result));return result;
+ });
+}
+
+/* Rules update for the 2026 test season and first official season 2027. */
+function migrateRulesV3_(old){
+ const version=setting_(old,'schema_version');
+ if(version==='3'){validateShape(old,V3_HEADERS);return JSON.parse(JSON.stringify(old));}
+ const next=migrateState(old);
+ if(setting_(next,'aktive_regelversion')!=='v1'||next.Spieltage.some(r=>r[5]!=='v1'))fail_('Regeln: unerwartete Regelversion.');
+ const counts={};next.Ergebnisse.forEach(e=>counts[e[0]]=(counts[e[0]]||0)+1);
+ if(Object.values(counts).some(n=>n>4))fail_('Regeln: bestehendes Fünfer-Match zuerst prüfen.');
+ const r=rules_(next,'v1');
+ r.place_points[2]=[2,0];r.place_points[3]=[4,2,0];delete r.place_points[5];delete r.special_points[5];
+ r.extras.strafe=-1;r.extras.zehner=-2;
+ const checked=validateRules_(r);
+ next.Regeln=next.Regeln.filter(row=>row[0]!=='v1').concat(Object.entries(checked).map(([k,v])=>['v1',k,JSON.stringify(v)]));
+ next.Ergebnisse.forEach(e=>e.push(0));setSetting_(next,'schema_version','3');
+ validateShape(next,V3_HEADERS);return next;
+}
+function rulesMigrationCommit(){
+ return locked_(()=>{
+  const c=config_(),db=db_(c),old=read_(db);
+  if(setting_(old,'schema_version')==='3')return {ok:true,unchanged:true,revision:revision_(old)};
+  if(setting_(old,'schema_version')!=='2')fail_('Datenstruktur ungültig.');
+  const next=migrateRulesV3_(old),nr=revision_(old)+1,now=new Date().toISOString();
+  setSetting_(next,'revision',nr);
+  const folder=DriveApp.getFolderById(c.folder),before=snapshot_(folder,old,'before'),after=snapshot_(folder,next,'candidate');
+  next['Änderungsprotokoll'].push([nr,now,'rulesMigrationV3','',before,after,'committed']);
+  write_(db,next);
+  let warning='';
+  try{const f=DriveApp.getFileById(after);f.setName(f.getName().replace('-candidate-','-after-'));}catch(e){warning='Backup-Markierung prüfen.';}
+  const actual=read_(db);validateShape(actual,V3_HEADERS);
   if(revision_(actual)!==nr)fail_('Datenstruktur ungültig nach Migration.');
   const result={ok:true,revision:nr,warning};Logger.log(JSON.stringify(result));return result;
  });
