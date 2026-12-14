@@ -29,7 +29,7 @@ const HOME_COURSE = {
       "slope": 134
     }
   ],
-  "status": "provisional: verify current tables before activation"
+  "status": "DGV formula selected; rating values from club tables; pending integration tests"
 };
 function calculateCourseHandicap(hcpi, course) {
   if (typeof hcpi !== 'number' || !Number.isFinite(hcpi) || hcpi > 54 || Math.abs(hcpi*10-Math.round(hcpi*10))>1e-8) throw new Error('Ungültiger HCPI');
@@ -37,3 +37,6 @@ function calculateCourseHandicap(hcpi, course) {
   const index = course.holes === 9 ? Math.round(hcpi*5)/10 : hcpi;
   return Math.round(index*course.slope/113 + course.cr-course.par + 1e-10);
 }
+
+// Entscheidung: DGV Regel 6.1a/b ist maßgeblich; Clubtabellen nur als Vergleich.
+// 100% Course Handicap für EGE-Netto; keine SD-/HCPI-Fortschreibung.
