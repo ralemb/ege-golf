@@ -3,6 +3,7 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbyMSBkQ4UG8jITePu0nhW25q4vq3lXsGZ9uyZ7c6BbOzin2aoraOuwDcK4IeUI4B-Ha/exec";
 let remoteRevision = null;
 let remotePlayers = [];
+let remoteCourses = [], remoteDefaultCourseId = null, remoteSchemaVersion = 1;
 const isRemote = () => true;
 async function requestApi(body) {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL)) throw new Error('Backend-Adresse ungültig.');
@@ -34,6 +35,9 @@ function decodeSnapshot(data) {
     // This first integration supports the existing v1 rules only.
     if(data.activeRuleVersion!=='v1'||data.days.some(d=>d.ruleVersion!=='v1'))throw new Error('Regelversion noch nicht unterstützt.');
     remotePlayers=data.players;
+    remoteSchemaVersion=Number(data.schemaVersion||1);
+    remoteCourses=Array.isArray(data.courses)?data.courses:[];
+    remoteDefaultCourseId=data.defaultCourseId||null;
     const r=data.rules.v1;
     CONFIG.BEST_N=r.best_n; CONFIG.PLACE_POINTS=r.place_points; CONFIG.SPECIAL_POINTS=r.special_points; CONFIG.SPECIAL_COUNT=r.special_count; CONFIG.SPECIALS_ALWAYS_COUNT=r.specials_always_count; CONFIG.EXTRAS.forEach(x=>x.pts=r.extras[x.key]);
     CONFIG.PLAYERS=remotePlayers.filter(p=>p.active).map(p=>p.name);
