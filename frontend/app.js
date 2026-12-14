@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.42';
+const APP_VERSION = '0.2.43';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -342,8 +342,8 @@ function bindEntry() {
 function viewHighlights(){
   const rows=highlights(state.season), keys=['birdie','eagle','ass'];
   const labels={birdie:'Birdie',eagle:'Eagle',ass:'Hole-in-One'};
-  const values=keys.map(k=>CONFIG.EXTRAS.find(x=>x.key===k).pts);
-  const summary='<div class="card"><h2>Birdie-Bälle '+esc(state.season)+'</h2><table class="birdie-summary"><thead><tr><th class="l">Spieler</th><th>Gesamt</th><th>Birdies</th><th>Eagles</th><th><abbr title="Hole-in-One">HIO</abbr></th></tr></thead><tbody>'+rows.map(r=>'<tr><td class="l"><b>'+esc(r.name)+'</b></td><td class="total">'+fmt(r.total)+'</td>'+keys.map(k=>'<td>'+ (r.counts[k]||'–')+'</td>').join('')+'</tr>').join('')+'</tbody></table><p class="legend">Birdie: '+fmt(values[0])+' Pkt. · Eagle: '+fmt(values[1])+' Pkt. · HIO: '+fmt(values[2])+' Pkt. Alle Erfolge zählen.</p><div class="dinner-note"><strong>Birdie-Bälle &amp; Weihnachtsfeier</strong><p>Die Dritt- und Viertplatzierten schenken den beiden Erstplatzierten im Rahmen der gemeinsamen Weihnachtsfeier jeweils eine Packung neuer Golfbälle. Die Gewinner dürfen die Golfbälle frei wählen. Die Auswahl ist vorab mit ihnen abzustimmen.</p><p>Bei Punktgleichheit erhält der Spieler mit weniger absolvierten Runden den besseren Platz. Bei gleicher Rundenzahl entscheidet das höhere Handicap.</p></div></div>';
+  const values=keys.map(k=>BIRDIE_BALL_POINTS[k]);
+  const summary='<div class="card"><h2>Birdie-Bälle '+esc(state.season)+'</h2><table class="birdie-summary"><thead><tr><th class="l">Spieler</th><th>Gesamt</th><th>Birdies</th><th>Eagles</th><th><abbr title="Hole-in-One">HIO</abbr></th></tr></thead><tbody>'+rows.map(r=>'<tr><td class="l"><b>'+esc(r.name)+'</b></td><td class="total">'+fmt(r.total)+'</td>'+keys.map(k=>'<td>'+ (r.counts[k]||'–')+'</td>').join('')+'</tr>').join('')+'</tbody></table><p class="legend">Birdie: '+fmt(values[0])+' Pkt. · Eagle: '+fmt(values[1])+' Pkt. · HIO: '+fmt(values[2])+' Pkt. Alle Erfolge zählen. Eigene Punktwerte, unabhängig von der Gesamtwertung.</p><div class="dinner-note"><strong>Birdie-Bälle &amp; Weihnachtsfeier</strong><p>Die Dritt- und Viertplatzierten schenken den beiden Erstplatzierten im Rahmen der gemeinsamen Weihnachtsfeier jeweils eine Packung neuer Golfbälle. Die Gewinner dürfen die Golfbälle frei wählen. Die Auswahl ist vorab mit ihnen abzustimmen.</p><p>Bei Punktgleichheit erhält der Spieler mit weniger absolvierten Runden den besseren Platz. Bei gleicher Rundenzahl entscheidet das höhere Handicap.</p></div></div>';
   const details='<div class="card"><h2>Einzelerfolge</h2>'+rows.map(r=>{
     const events=keys.flatMap(k=>r.events[k].map(e=>({...e,key:k}))).sort((a,b)=>b.date.localeCompare(a.date));
     const counts=keys.filter(k=>r.counts[k]).map(k=>r.counts[k]+'× '+labels[k]).join(' · ');
