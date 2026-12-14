@@ -40,9 +40,9 @@ function travelStandings(trip, days) {
 function lifetimeTravelStats(history,trips,days,players){
  const rows=new Map(),records=[],stations=[],cups=[];
  const key=name=>players.find(p=>p.name===name)?.id||'historic:'+name;
- const get=(id,name)=>{if(!rows.has(id))rows.set(id,{id,name,rounds:0,grossSum:0,birdies:0,grossCups:0,netCups:0,bestGross:null});return rows.get(id);};
+ const get=(id,name)=>{if(!rows.has(id))rows.set(id,{id,name,rounds:0,grossSum:0,birdies:0,grossCups:0,netCups:0,bestGross:null,bestStableford:null,bestNet:null,seasons:new Set()});return rows.get(id);};
  const add=(id,name,season,course,gross,birdies,stableford,netto)=>{
-  const p=get(id,name);p.rounds++;p.grossSum+=gross;p.birdies+=birdies;p.bestGross=p.bestGross===null?gross:Math.min(p.bestGross,gross);
+  const p=get(id,name);p.rounds++;p.seasons.add(String(season));if(Number.isFinite(stableford))p.bestStableford=p.bestStableford===null?stableford:Math.max(p.bestStableford,stableford);if(Number.isFinite(netto))p.bestNet=p.bestNet===null?netto:Math.min(p.bestNet,netto);p.grossSum+=gross;p.birdies+=birdies;p.bestGross=p.bestGross===null?gross:Math.min(p.bestGross,gross);
   records.push({id,name,season,course,gross,stableford,netto,birdies});
  };
  const cup=(id,name,kind,season)=>{if(!id)return;get(id,name)[kind==='gross'?'grossCups':'netCups']++;cups.push({id,name,kind,season});};
@@ -62,5 +62,5 @@ function lifetimeTravelStats(history,trips,days,players){
   for(const [id,kind] of [[calc.grossWinner,'gross'],[calc.netWinner,'net']])if(id)cup(id,players.find(p=>p.id===id)?.name||t.players.find(p=>p.playerId===id)?.name||id,kind,t.season);
  }
  const best=(field,highest=false)=>{const a=records.filter(r=>Number.isFinite(r[field]));if(!a.length)return [];const v=(highest?Math.max:Math.min)(...a.map(r=>r[field]));return a.filter(r=>r[field]===v);};
- return {players:[...rows.values()].map(p=>({...p,avgGross:p.rounds?p.grossSum/p.rounds:null})),rounds:records.length,birdies:records.reduce((a,r)=>a+r.birdies,0),stations:stations.length,completedTrips:history.length+official.filter(t=>travelStandings(t,days).finished).length,bestGross:best('gross'),bestStableford:best('stableford',true),bestNet:best('netto'),cups};
+ return {players:[...rows.values()].map(p=>(({seasons,...rest})=>({...rest,travelCount:seasons.size,avgGross:p.rounds?p.grossSum/p.rounds:null}))(p)),rounds:records.length,birdies:records.reduce((a,r)=>a+r.birdies,0),stations:stations.length,completedTrips:history.length+official.filter(t=>travelStandings(t,days).finished).length,bestGross:best('gross'),bestStableford:best('stableford',true),bestNet:best('netto'),cups};
 }
