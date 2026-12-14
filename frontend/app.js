@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.32';
+const APP_VERSION = '0.2.33';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -178,6 +178,11 @@ function entryCourseHtml(f) {
   const select = remoteRoundMetadata ? `<select id="f_course_select" aria-label="Anderer Golfplatz"><option value="" disabled ${isFavorite?'selected':''}>Anderen Golfplatz auswählen …</option><option value="__free__" ${!f.courseId?'selected':''}>Freie Platzangabe</option>${options}${missing}</select>` : '';
   return `<div class="entry-course"><div class="entry-field-label">Golfplatz</div>${buttons}${select}${!f.courseId?`<input id="f_course" aria-label="Freie Platzangabe" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen">`:''}</div>`;
 }
+function entryNetScore(p){
+  if(p.brutto==null||p.vorgabe==null||String(p.brutto).trim()===''||String(p.vorgabe).trim()===''||p._invalidHcpi&&!p.manualHandicap)return '–';
+  const b=Number(p.brutto),v=Number(p.vorgabe);
+  return Number.isInteger(b)&&b>=1&&b<=500&&Number.isFinite(v)&&v>=-100&&v<=150?fmt(b-v):'–';
+}
 function viewEntry() {
   const f = state.form;
   const names = entryPlayerNames(f);
@@ -205,6 +210,7 @@ function viewEntry() {
         <div class="round-score-fields" style="margin-bottom:10px">
           <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
           ${f.mode==='netto'||f.courseId?`<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" ${f.courseId&&!p.manualHandicap?'readonly':''} placeholder="${f.courseId?'–':'0'}"></label>`:''}
+          ${f.mode==='netto'||f.courseId?`<label class="f">Netto-Score<input readonly aria-label="Netto-Score ${esc(p.name)}" data-net-score="${i}" value="${esc(entryNetScore(p))}" tabindex="-1"></label>`:''}
           ${f.courseId?`<label class="f">HCPI<input inputmode="decimal" data-hcpi-i="${i}" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" placeholder="–"></label><label class="course-check"><input type="checkbox" data-manual-i="${i}" ${p.manualHandicap?'checked':''}> Manuelle Vorgabe</label><span class="muted" data-calculated-i="${i}">Berechnet: ${p.calculatedHandicap??'–'}</span>${!f._edit?`<button type="button" class="btn small ghost hcp-current-save" data-current-hcp="${i}">Als aktuellen HCPI speichern</button>`:''}`:''}
         </div>
         <div class="grid">${CONFIG.EXTRAS.map(x => `<div class="counter ${x.pts > 0 ? 'bonus' : 'malus'}">${esc(x.label)} (${signed(x.pts)})
@@ -236,7 +242,7 @@ function previewHtml() {
 
 function bindEntry() {
   const f = state.form;
-  const upd = () => { const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
+  const upd = () => { document.querySelectorAll('[data-net-score]').forEach(el=>{el.value=entryNetScore(f.players[Number(el.dataset.netScore)]);}); const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
   $('#f_date').oninput = e => f.date = e.target.value;
   if($('#f_course'))$('#f_course').oninput = e => f.course = e.target.value;
   const chooseCourse = id=>{
