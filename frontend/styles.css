@@ -388,3 +388,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .course-remove{color:#a03939}
 #course_add{margin-top:12px}
 @media(max-width:370px){.course-rating-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Major round: gold header, unchanged result layout. */
+.match-day-card.major-day-card{border-color:#d6bd82}
+.match-day-card.major-day-card .dayhead{background:#faf4e5;border-bottom-color:#e4d3a9;border-left-color:#b38a32}
+.major-day-label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#87671e;margin-bottom:5px;letter-spacing:.025em}
+.major-day-label svg{width:15px;height:15px;flex-shrink:0}
