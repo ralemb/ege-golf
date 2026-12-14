@@ -1,7 +1,7 @@
 name: Schema v2 Migrationstests
 on:
   push:
-    paths: ['planning/schema-v2*', 'planning/Code-v2.gs', 'planning/Code-v3.gs', 'planning/schema-v3*', 'planning/Code-v4.gs', 'planning/schema-v4*', 'planning/Code-v5.gs', 'planning/schema-v5*', 'planning/Code-v6.gs', 'planning/schema-v6*', 'planning/Code-travel-ready.gs', 'planning/schema-travel-ready*', 'planning/Code-travel-name.gs', 'planning/schema-travel-name*', '.github/workflows/schema-v2-test.yml']
+    paths: ['planning/schema-v2*', 'planning/Code-v2.gs', 'planning/Code-v3.gs', 'planning/schema-v3*', 'planning/Code-v4.gs', 'planning/schema-v4*', 'planning/Code-v5.gs', 'planning/schema-v5*', 'planning/Code-v6.gs', 'planning/schema-v6*', 'planning/Code-travel-ready.gs', 'planning/schema-travel-ready*', 'planning/Code-travel-name.gs', 'planning/schema-travel-name*', 'planning/Code-course-delete.gs', 'planning/schema-course-delete*', '.github/workflows/schema-v2-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --test planning/schema-v2*.test.js planning/schema-v3*.test.js planning/schema-v4*.test.js planning/schema-v5*.test.js planning/schema-v6*.test.js planning/schema-travel-ready.test.js planning/schema-travel-name.test.js
+      - run: node --test planning/schema-v2*.test.js planning/schema-v3*.test.js planning/schema-v4*.test.js planning/schema-v5*.test.js planning/schema-v6*.test.js planning/schema-travel-ready.test.js planning/schema-travel-name.test.js planning/schema-course-delete.test.js
