@@ -2,6 +2,7 @@
 // Empty means explicit local demo; network errors never fall back to demo.
 const API_URL = "https://script.google.com/macros/s/AKfycbyMSBkQ4UG8jITePu0nhW25q4vq3lXsGZ9uyZ7c6BbOzin2aoraOuwDcK4IeUI4B-Ha/exec";
 let remoteRevision = null;
+let remotePlayoffEnabled=false;
 let remotePlayers = [];
 let remoteCourses = [], remoteDefaultCourseId = null, remoteSchemaVersion = 1, remoteRoundMetadata = false;
 const isRemote = () => true;
@@ -37,6 +38,7 @@ function decodeSnapshot(data) {
     remotePlayers=data.players;
     remoteSchemaVersion=Number(data.schemaVersion||1);
     remoteRoundMetadata=data.roundMetadata===true;
+    remotePlayoffEnabled=data.playoffEnabled===true;
     remoteCourses=Array.isArray(data.courses)?data.courses:[];
     remoteDefaultCourseId=data.defaultCourseId||null;
     const r=data.rules.v1;
@@ -44,7 +46,7 @@ function decodeSnapshot(data) {
     if(data.tennerEnabled===true&&typeof r.extras.zehner==='number')CONFIG.EXTRAS.splice(CONFIG.EXTRAS.findIndex(x=>x.key==='strafe'),0,{key:'zehner',label:'10er',short:'10er',pts:r.extras.zehner});
     CONFIG.EXTRAS.forEach(x=>x.pts=r.extras[x.key]);
     CONFIG.PLAYERS=remotePlayers.filter(p=>p.active).map(p=>p.name);
-    const days=data.days.map(d=>({...d,players:d.players.map(p=>({...p,name:playerName(p.playerId)})),specials:d.specials.map(s=>({...s,winner:s.winner?playerName(s.winner):''}))}));
+    const days=data.days.map(d=>({...d,playoffWinner:d.playoffWinnerId?playerName(d.playoffWinnerId):'',players:d.players.map(p=>({...p,name:playerName(p.playerId)})),specials:d.specials.map(s=>({...s,winner:s.winner?playerName(s.winner):''}))}));
 
     return days;
 }
@@ -73,6 +75,7 @@ const store = {
     if(remoteRevision===null)throw new Error('Bitte Daten neu laden.');
     const d={id:day.id,date:day.date,course:day.course||'',mode:day.mode,players:day.players.map(p=>({playerId:playerId(p.name),brutto:num(p.brutto),vorgabe:num(p.vorgabe),...Object.fromEntries(CONFIG.EXTRAS.map(x=>[x.key,num(p[x.key])]))})),specials:day.players.length<3?[]:(day.specials||[]).map(s=>({name:s.name,winner:s.winner?playerId(s.winner):''}))};
     if(remoteRoundMetadata&&day.courseId){d.courseId=day.courseId;d.players.forEach((p,i)=>{p.hcpi=day.players[i].hcpi??null;p.manualHandicap=day.players[i].manualHandicap===true;});}
+    if(remotePlayoffEnabled)d.playoffWinnerId=day.playoffWinner?playerId(day.playoffWinner):null;
     const revision=remoteRevision;remoteRevision=null;
     const result=await requestApi({action:'saveDay',expectedRevision:revision,day:d});
     remoteRevision=result.revision;
