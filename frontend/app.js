@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.25';
+const APP_VERSION = '0.2.26';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -294,9 +294,53 @@ function viewStats() {
 /* ===================================================================
    Ansicht: Regeln & Einstellungen
    =================================================================== */
+
+function viewCourseHandicapAdmin(){
+ if(remoteSchemaVersion!==2||!remoteCourses.length)return '';
+ const editable=remoteRevision!==null&&!state.loading;
+ return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert. Plus-Handicap bitte mit Minus eingeben (z. B. −2,1).</p>
+ ${remotePlayers.filter(p=>p.active).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>
+ <div class="card"><h2>Golfplätze</h2><p class="muted">Herren Gelb · Standardplatz ist markiert.</p>
+ ${remoteCourses.filter(p=>p.active).map(p=>`<div class="course-summary"><b>${esc(p.name)} · ${esc(p.variant)}</b>${p.id===remoteDefaultCourseId?' <span class="tag">Standard</span>':''}<div class="muted">${p.holes} Loch · Par ${p.par} · CR ${fmt(p.cr)} · Slope ${p.slope}</div></div>`).join('')}
+ ${editable?`<details class="course-admin"><summary>Golfplätze verwalten (Admin)</summary><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>`:''}</div>`;
+}
+function bindCourseHandicapAdmin(){
+ const mutate=async body=>{
+   if(state.mutating||state.fetching||remoteRevision===null)return;
+   const revision=remoteRevision;state.mutating=true;remoteRevision=null;
+   document.querySelectorAll('#app button,#app input,#app select').forEach(e=>e.disabled=true);
+   try{const result=await requestApi({...body,expectedRevision:revision});if(!Number.isSafeInteger(result.revision))throw Error('Antwort ungültig.');state.form=null;state.mutating=false;await load();alert(result.warning||'Gespeichert.');}
+   catch(e){state.mutating=false;state.error='Änderung nicht bestätigt: '+e.message+'. Bitte aktualisieren.';render();}
+ };
+ document.querySelectorAll('[data-hcp-save]').forEach(btn=>btn.onclick=()=>{
+   const id=btn.dataset.hcpSave,el=[...document.querySelectorAll('[data-hcp-input]')].find(x=>x.dataset.hcpInput===id);
+   if(!el)return;
+   const raw=el.value.trim().replace(',','.').replace('−','-'),hcpi=raw===''?null:Number(raw);
+   if(hcpi!==null&&(!/^[+-]?\d+(\.\d)?$/.test(raw)||!Number.isFinite(hcpi)||Math.abs(hcpi)>54)){alert('Bitte einen HCPI mit höchstens einer Nachkommastelle eingeben.');return;}
+   mutate({action:'updateHandicap',playerId:id,hcpi});
+ });
+ const out=$('#course_draft'),save=$('#course_save'),pw=$('#course_pw');
+ if(!out||!save||!pw)return;
+ let draft=remoteCourses.map(p=>({...p})),home=remoteDefaultCourseId;
+ const draw=()=>{
+   out.innerHTML=draft.map((p,i)=>`<div class="pcard"><label class="f">Golfanlage<input data-course-i="${i}" data-course-k="name" value="${esc(p.name)}" maxlength="120"></label><label class="f">Variante<input data-course-i="${i}" data-course-k="variant" value="${esc(p.variant)}" maxlength="80"></label><div class="grid">${[['holes','Lochzahl'],['par','Par'],['cr','CR'],['slope','Slope']].map(([k,l])=>`<label class="f">${l}<input inputmode="decimal" data-course-i="${i}" data-course-k="${k}" value="${esc(p[k])}"></label>`).join('')}</div><label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="active" ${p.active?'checked':''}> Aktiv</label><label class="course-check"><input type="radio" name="course_home" data-course-home="${i}" ${p.id===home?'checked':''}> Standardplatz</label></div>`).join('')+'<button class="btn ghost" id="course_add">Platz hinzufügen</button>';
+   out.querySelectorAll('[data-course-k]').forEach(el=>el.oninput=()=>{const p=draft[Number(el.dataset.courseI)],k=el.dataset.courseK;p[k]=k==='active'?el.checked:['holes','par','cr','slope'].includes(k)?(el.value.trim()===''?NaN:Number(el.value.replace(',','.'))):el.value;});
+   out.querySelectorAll('[data-course-home]').forEach(el=>el.onchange=()=>{home=draft[Number(el.dataset.courseHome)].id;});
+   $('#course_add').onclick=()=>{if(draft.length>=200)return;draft.push({id:newId(),name:'',variant:'1–18',holes:18,par:72,cr:'',slope:'',active:true});draw();};
+ };
+ draw();
+ save.onclick=()=>{
+   const password=pw.value;pw.value='';
+   if(!password){alert('Bitte Admin-Passwort eingeben.');return;}
+   if(draft.some(p=>!p.name.trim()||!p.variant.trim()||![9,18].includes(p.holes)||!Number.isInteger(p.par)||!Number.isFinite(p.cr)||!Number.isInteger(p.slope)||p.slope<55||p.slope>155)||!draft.some(p=>p.id===home&&p.active)){alert('Bitte gültige Platzdaten und einen aktiven Standardplatz angeben.');return;}
+   if(!confirm('Golfplatzdaten für alle Nutzer aktualisieren?'))return;
+   mutate({action:'updateCourses',courses:draft,defaultCourseId:home,adminPassword:password});
+ };
+}
+
 function viewSettings() {
   const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number);
-  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
+  return `${viewCourseHandicapAdmin()}<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4,5].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
     ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3,4].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="scroll" style="margin-top:12px"><table><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}</td><td class="${x.pts > 0 ? 'pos' : 'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
@@ -364,6 +408,7 @@ function bindPlayerAdmin(){
 
 function bindSettings() {
   bindPlayerAdmin();
+  bindCourseHandicapAdmin();
   const pw=$('#admin_pw'), list=$('#admin_list'), out=$('#admin_result');
   if(!pw||!list||!out)return;
   let listedRevision=null, allowed=[];
