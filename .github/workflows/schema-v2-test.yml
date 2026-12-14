@@ -1,7 +1,7 @@
 name: Schema v2 Migrationstests
 on:
   push:
-    paths: ['planning/schema-v2*', 'planning/Code-v2.gs', 'planning/Code-v3.gs', 'planning/schema-v3*', 'planning/Code-v4.gs', 'planning/schema-v4*', '.github/workflows/schema-v2-test.yml']
+    paths: ['planning/schema-v2*', 'planning/Code-v2.gs', 'planning/Code-v3.gs', 'planning/schema-v3*', 'planning/Code-v4.gs', 'planning/schema-v4*', 'planning/Code-v5.gs', 'planning/schema-v5*', '.github/workflows/schema-v2-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,4 +10,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --test planning/schema-v2*.test.js planning/schema-v3*.test.js planning/schema-v4*.test.js
+      - run: node --test planning/schema-v2*.test.js planning/schema-v3*.test.js planning/schema-v4*.test.js planning/schema-v5*.test.js
