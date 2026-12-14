@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.37';
+const APP_VERSION = '0.2.38';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -413,6 +413,32 @@ function bindCourseHandicapAdmin(){
  };
 }
 
+function viewTestLab(){
+ return `<div class="card"><h2>EGE-Testlabor</h2><p class="muted">Nur Simulation · keine Speicherung · unabhängig von der Saison. Verwendet die vereinbarten neuen Platzierungs- und Sonderpunkte.</p>
+ <label class="f">Teilnehmer<select id="lab_count"><option>2</option><option>3</option><option selected>4</option></select></label>
+ <label class="f">Spielform<select id="lab_mode"><option value="netto">Netto</option><option value="brutto">Brutto</option></select></label>
+ <div id="lab_players"></div><div id="lab_result" aria-live="polite"></div></div>`;
+}
+function bindTestLab(){
+ const count=$('#lab_count'),mode=$('#lab_mode'),players=$('#lab_players'),out=$('#lab_result');
+ if(!count||!mode||!players||!out)return;
+ const rules={...CONFIG,PLACE_POINTS:{2:[3,0],3:[4,2,0],4:[6,4,2,0]},SPECIAL_POINTS:{2:0,3:1,4:2}};
+ let winner='', values=Array.from({length:4},(_,i)=>({name:CONFIG.PLAYERS[i]||'Spieler '+(i+1),brutto:[80,84,86,90][i],vorgabe:[8,12,11,12][i]}));
+ const day=()=>({mode:mode.value,players:values.slice(0,Number(count.value)),playoffWinner:winner});
+ function result(){
+  const d=day();if(d.players.some(p=>String(p.brutto).trim()===''||!Number.isInteger(Number(p.brutto))||Number(p.brutto)<1||Number(p.brutto)>500||(d.mode==='netto'&&(String(p.vorgabe).trim()===''||!Number.isFinite(Number(p.vorgabe)))))){winner='';out.textContent='Bitte alle Schlagzahlen und Vorgaben gültig eingeben.';return;}
+  const candidates=playoffCandidates(d);if(!candidates.includes(winner))winner='';
+  d.playoffWinner=winner;
+  const rows=computeDay(d,rules).sort((a,b)=>a.place-b.place);
+  out.innerHTML=(candidates.length?`<div class="pcard"><b>Stechen um den Tagessieg</b><p class="muted">Wer hat das Stechen gewonnen?</p><div class="chips">${candidates.map(n=>`<button type="button" class="chip ${winner===n?'on':''}" aria-pressed="${winner===n}" data-lab-winner="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`:'')+(candidates.length&&!winner?'<p class="muted">Vorläufige Punkteteilung – Stechgewinner auswählen.</p>':'')+`<div class="scroll"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>${d.mode==='netto'?'Netto':'Brutto'}</th><th>Punkte</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.place}</td><td class="l">${esc(r.name)}${r.playoffWon?' · Stechen gewonnen':''}</td><td>${fmt(r.net)}</td><td><b>${fmt(r.placePts)}</b></td></tr>`).join('')}</tbody></table></div>`;
+  out.querySelectorAll('[data-lab-winner]').forEach(b=>b.onclick=()=>{winner=b.dataset.labWinner;result();});
+ }
+ function draw(){
+  players.innerHTML=values.slice(0,Number(count.value)).map((p,i)=>`<div class="pcard"><b>${esc(p.name)}</b><div class="round-score-fields"><label class="f">Brutto<input type="number" min="1" max="500" inputmode="numeric" data-lab-i="${i}" data-lab-k="brutto" value="${esc(p.brutto)}"></label>${mode.value==='netto'?`<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-lab-i="${i}" data-lab-k="vorgabe" value="${esc(p.vorgabe)}"></label>`:''}</div></div>`).join('');
+  players.querySelectorAll('[data-lab-i]').forEach(el=>el.oninput=()=>{values[Number(el.dataset.labI)][el.dataset.labK]=el.value;winner='';result();});result();
+ }
+ count.onchange=mode.onchange=()=>{winner='';draw();};draw();
+}
 function viewSettings() {
   const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number).filter(n=>n<=4);
   return `${viewCourseHandicapAdmin()}<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
@@ -426,7 +452,7 @@ function viewSettings() {
       <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
     </ul></div>
 
-  <div class="card"><h2>Gemeinsamer Speicher</h2>
+  ${viewTestLab()}\n  <div class="card"><h2>Gemeinsamer Speicher</h2>
     <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Regelverwaltung folgt separat.</p>
     <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision??snapshotInfo?.revision??'–'} · Letzte Anfrage: ${lastLoadMs===null?'–':lastLoadMs+' ms'}</p>
   </div>
@@ -482,6 +508,7 @@ function bindPlayerAdmin(){
 }
 
 function bindSettings() {
+  bindTestLab();
   bindPlayerAdmin();
   bindCourseHandicapAdmin();
   const pw=$('#admin_pw'), list=$('#admin_list'), out=$('#admin_result');
