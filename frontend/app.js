@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.40';
+const APP_VERSION = '0.2.41';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -7,7 +7,7 @@ function setView(v) {
   if (state.mutating) return;
   state.view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-  if (v === 'entry' && !state.form && remoteRevision!==null && !state.loading) state.form = blankForm();
+  if (state.season!=='simulation' && v === 'entry' && !state.form && remoteRevision!==null && !state.loading) state.form = blankForm();
   render();
   window.scrollTo(0, 0);
 }
@@ -27,8 +27,9 @@ async function load() {
 function render() {
   $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : state.season==='2026'?'(Test)':'';
   const ss = [...new Set([...seasons(),'2026','2027'])];
-  if (!ss.includes(state.season)) ss.push(state.season);
-  $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('');
+  if (state.season!=='simulation'&&!ss.includes(state.season)) ss.push(state.season);
+  $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('')+`<option value="simulation" ${state.season==='simulation'?'selected':''}>Simulation</option>`;
+  if(state.season==='simulation'){ $('#modeLabel').textContent='(Simulation)'; $('#app').innerHTML=simView(state.view);simBind();return; }
   const app = $('#app');
   let html = '';
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
