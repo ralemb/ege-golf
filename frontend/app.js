@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0-beta.15';
+const APP_VERSION = '0.3.0-beta.16';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -419,7 +419,7 @@ function bindCourseHandicapAdmin(){
  };
  draw();
  const import2027=$('#course_import_2027');
- if(import2027)import2027.onclick=()=>{const missing=TRAVEL_2027_PROPOSAL.filter(r=>!draft.some(c=>c.id===r.id));if(draft.length+missing.length>200){alert('Zu viele Golfplätze.');return;}missing.forEach(r=>draft.push({id:r.id,name:r.name,variant:'18 Loch · Herren '+r.tee,holes:18,par:r.par,cr:r.cr,slope:r.slope,active:true,regular:false,travel:true}));draw();alert(missing.length?missing.length+' Reiseplätze zum Entwurf hinzugefügt. Bitte prüfen und speichern.':'Alle vier Reiseplätze sind bereits vorhanden.');};
+ if(import2027)import2027.onclick=()=>{const missing=TRAVEL_2027_COURSES.filter(r=>!draft.some(c=>c.id===r.id));if(draft.length+missing.length>200){alert('Zu viele Golfplätze.');return;}missing.forEach(r=>draft.push({id:r.id,name:r.name,variant:'18 Loch · Herren '+r.tee,holes:18,par:r.par,cr:r.cr,slope:r.slope,active:true,regular:false,travel:true}));draw();alert(missing.length?missing.length+' Reiseplätze zum Entwurf hinzugefügt. Bitte prüfen und speichern.':'Alle vier Reiseplätze sind bereits vorhanden.');};
  save.onclick=()=>{
    const password=pw.value;pw.value='';
    if(!password){alert('Bitte Admin-Passwort eingeben.');return;}
@@ -457,7 +457,7 @@ function bindTestLab(){
 }
 function viewSettings() {
   const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number).filter(n=>n<=4);
-  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
+  return `${viewCourseHandicapAdmin()}<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
     ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="scroll" style="margin-top:12px"><table class="extra-rules"><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}${x.key==='ass'?' <small class="muted rule-aside">(Albatross wird gleich gewertet)</small>':''}${x.key==='strafe'?'<div class="rule-aside muted">Mehr als 3 Minuten zu spät<br>Keinen Birdie-Schnaps dabei, aber Birdie gespielt<br>Absichtliches Schlägerwerfen<br>Absichtliche Beschädigung am Platz</div>':''}</td><td class="${x.pts>0?'pos':'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
@@ -468,7 +468,7 @@ function viewSettings() {
       <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
     </ul></div>
 
-  ${viewCourseHandicapAdmin()}`;
+  `;
 }
 function viewAdmin(){
  if(remoteRevision===null||state.loading)return '<div class="card">Administration benötigt eine aktuelle Verbindung.</div>';
