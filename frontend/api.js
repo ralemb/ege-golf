@@ -3,7 +3,7 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbyMSBkQ4UG8jITePu0nhW25q4vq3lXsGZ9uyZ7c6BbOzin2aoraOuwDcK4IeUI4B-Ha/exec";
 let remoteRevision = null;
 let remotePlayoffEnabled=false;
-let remoteTravelEnabled=false, remoteTrips=[];
+let remoteTravelEnabled=false, remoteTrips=[], remoteCourseFlagsEnabled=false;
 let remotePlayers = [];
 let remoteCourses = [], remoteDefaultCourseId = null, remoteSchemaVersion = 1, remoteRoundMetadata = false;
 const isRemote = () => true;
@@ -41,6 +41,7 @@ function decodeSnapshot(data) {
     remoteRoundMetadata=data.roundMetadata===true;
     remotePlayoffEnabled=data.playoffEnabled===true;
     remoteTravelEnabled=data.travelEnabled===true;
+    remoteCourseFlagsEnabled=data.courseFlagsEnabled===true;
     remoteTrips=remoteTravelEnabled&&Array.isArray(data.trips)?data.trips.map(t=>({...t,players:t.players.map(p=>({...p,name:playerName(p.playerId)}))})):[];
     remoteCourses=Array.isArray(data.courses)?data.courses:[];
     remoteDefaultCourseId=data.defaultCourseId||null;
@@ -93,3 +94,6 @@ const store = {
     if(result.warning)alert(result.warning);
   }
 };
+
+function regularCourse(c){return remoteCourseFlagsEnabled?c.regular===true:c.active===true;}
+function travelCourse(c){return c.holes===18&&(remoteCourseFlagsEnabled?c.travel===true:c.active===true);}
