@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.26';
+const APP_VERSION = '0.2.27';
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
@@ -139,15 +139,23 @@ function bindDays() {
    Ansicht: Spieltag eintragen
    =================================================================== */
 function blankForm() {
-  return { id: newId(), date: state.season===today().slice(0,4)?today():state.season+'-01-01', course: '', mode: 'brutto', players: [],
+  const c=remoteRoundMetadata?remoteCourses.find(p=>p.id===remoteDefaultCourseId&&p.active):null;
+  const f={ id: newId(), date: state.season===today().slice(0,4)?today():state.season+'-01-01', course: c?c.name+' · '+c.variant:'', courseId:c?.id||null, mode: 'netto', players: CONFIG.PLAYERS.slice(0,5).map(blankPlayer),
     specials: Array.from({ length: CONFIG.SPECIAL_COUNT }, (_, i) => ({ name: i === 0 ? 'Nearest to the Pin' : 'Longest Drive', winner: '' })) };
+  refreshHandicaps(f);return f;
 }
 function blankPlayer(name) {
-  const p = { name, brutto: '', vorgabe: '' };
+  const p = { name, brutto: '', vorgabe: '', hcpi:remotePlayers.find(x=>x.name===name)?.hcpi??null, manualHandicap:false };
   CONFIG.EXTRAS.forEach(x => p[x.key] = 0);
   return p;
 }
 
+function selectedCourse(f){return f.courseId?(f.courseSnapshot?.id===f.courseId?f.courseSnapshot:remoteCourses.find(c=>c.id===f.courseId)):null;}
+function refreshHandicaps(f){
+ const c=selectedCourse(f);if(!c)return;
+ f.players.forEach(p=>{const h=p.hcpi; p.calculatedHandicap=typeof h==='number'&&Number.isFinite(h)?Math.round((c.holes===9?Math.round(h*5)/10:h)*c.slope/113+c.cr-c.par+1e-10):null;
+ if(!p.manualHandicap)p.vorgabe=p.calculatedHandicap??'';});
+}
 function viewEntry() {
   const f = state.form;
   const sel = f.players.map(p => p.name);
@@ -156,7 +164,7 @@ function viewEntry() {
   let h = `<div class="card"><h2>${f._edit ? 'Spieltag bearbeiten' : 'Neuer Spieltag'}</h2>
     <div class="row">
       <label class="f">Datum<input type="date" id="f_date" value="${esc(f.date)}"></label>
-      <label class="f">Platz (optional)<input id="f_course" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen"></label>
+      <label class="f">Golfplatz${remoteRoundMetadata?`<select id="f_course_select"><option value="">Freie Platzangabe</option>${remoteCourses.filter(c=>c.active||c.id===f.courseId).map(c=>`<option value="${esc(c.id)}" ${c.id===f.courseId?'selected':''}>${esc(c.name+' · '+c.variant)}</option>`).join('')}${f.courseId&&!remoteCourses.some(c=>c.id===f.courseId)?`<option selected value="${esc(f.courseId)}">${esc(f.course)}</option>`:''}</select>`:''}${!f.courseId?`<input id="f_course" value="${esc(f.course)}" placeholder="z. B. GC Musterhausen">`:''}</label>
     </div>
     <div style="margin-top:14px"><div class="muted" style="font-weight:600;margin-bottom:6px">Spielform</div>
       <div class="seg"><button data-mode="brutto" class="${f.mode === 'brutto' ? 'on' : ''}">Brutto</button><button data-mode="netto" class="${f.mode === 'netto' ? 'on' : ''}">Netto (mit Spielvorgabe)</button></div></div>
@@ -173,7 +181,8 @@ function viewEntry() {
       h += `<div class="pcard"><div class="name">${esc(p.name)}</div>
         <div class="row" style="margin-bottom:10px">
           <label class="f">Brutto-Schläge gesamt<input type="number" inputmode="numeric" min="0" data-i="${i}" data-k="brutto" value="${esc(p.brutto)}"></label>
-          ${f.mode === 'netto' ? `<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" placeholder="0"></label>` : ''}
+          ${f.mode==='netto'||f.courseId?`<label class="f">Spielvorgabe<input type="number" inputmode="decimal" data-i="${i}" data-k="vorgabe" value="${esc(p.vorgabe)}" ${f.courseId&&!p.manualHandicap?'readonly':''} placeholder="${f.courseId?'–':'0'}"></label>`:''}
+          ${f.courseId?`<label class="f">HCPI<input inputmode="decimal" data-hcpi-i="${i}" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" placeholder="–"></label><label class="course-check"><input type="checkbox" data-manual-i="${i}" ${p.manualHandicap?'checked':''}> Manuelle Vorgabe</label><span class="muted" data-calculated-i="${i}">Berechnet: ${p.calculatedHandicap??'–'}</span>`:''}
         </div>
         <div class="grid">${CONFIG.EXTRAS.map(x => `<div class="counter ${x.pts > 0 ? 'bonus' : 'malus'}">${esc(x.label)} (${signed(x.pts)})
           <div class="ctl"><button data-i="${i}" data-k="${x.key}" data-d="-1">−</button><span id="c_${i}_${x.key}">${num(p[x.key])}</span><button data-i="${i}" data-k="${x.key}" data-d="1">+</button></div></div>`).join('')}</div>
@@ -194,6 +203,7 @@ function viewEntry() {
 
 function previewHtml() {
   const f = state.form;
+  if(f.courseId&&f.mode==='netto'&&f.players.some(p=>String(p.vorgabe).trim()===''||p._invalidHcpi))return '<p class="muted">Bitte zunächst die Spielvorgaben vervollständigen.</p>';
   if (f.players.some(p => String(p.brutto).trim() === '')) return `<p class="muted">Bitte für alle Spieler die Brutto-Schläge eintragen.</p>`;
   const rows = computeDay(f).sort((a, b) => a.place - b.place);
   return `<div class="scroll"><table><thead><tr><th>Pl.</th><th class="l">Spieler</th><th>Summe</th><th>${f.mode === 'netto' ? 'Netto' : 'Brutto'}</th><th>Platzierung</th>${f.players.length >= 3 ? '<th>Nearest/Longest</th>' : ''}<th>Bonus/Malus</th></tr></thead><tbody>
@@ -205,7 +215,20 @@ function bindEntry() {
   const f = state.form;
   const upd = () => { const pv = $('#preview'); if (pv) pv.innerHTML = previewHtml(); };
   $('#f_date').oninput = e => f.date = e.target.value;
-  $('#f_course').oninput = e => f.course = e.target.value;
+  if($('#f_course'))$('#f_course').oninput = e => f.course = e.target.value;
+  if($('#f_course_select'))$('#f_course_select').onchange=e=>{
+   if(f._edit&&f.courseId&&!e.target.value){alert('Ein gespeicherter Platz kann nicht durch Freitext ersetzt werden.');render();return;}
+   f.courseId=e.target.value||null;
+   const c=selectedCourse(f);if(c)f.course=c.name+' · '+c.variant;
+   f.players.forEach(p=>{if(typeof p.manualHandicap!=='boolean')p.manualHandicap=false;});refreshHandicaps(f);render();
+  };
+  document.querySelectorAll('[data-hcpi-i]').forEach(el=>el.oninput=()=>{
+   const i=Number(el.dataset.hcpiI),p=f.players[i],raw=el.value.trim().replace(',','.').replace('−','-');
+   p.hcpi=raw===''?null:/^[+-]?\d+(\.\d)?$/.test(raw)&&Math.abs(Number(raw))<=54?Number(raw):null;
+   p._invalidHcpi=raw!==''&&p.hcpi===null;
+   refreshHandicaps(f);const v=document.querySelector('input[data-i="'+i+'"][data-k="vorgabe"]');if(v&&!p.manualHandicap)v.value=p.vorgabe;const calc=document.querySelector('[data-calculated-i="'+i+'"]');if(calc)calc.textContent='Berechnet: '+(p.calculatedHandicap??'–');upd();
+  });
+  document.querySelectorAll('[data-manual-i]').forEach(el=>el.onchange=()=>{f.players[Number(el.dataset.manualI)].manualHandicap=el.checked;refreshHandicaps(f);render();});
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { f.mode = b.dataset.mode; render(); });
   document.querySelectorAll('[data-player]').forEach(b => b.onclick = () => {
     const nm = b.dataset.player;
@@ -213,7 +236,7 @@ function bindEntry() {
       f.players = f.players.filter(p => p.name !== nm);
       f.specials.forEach(s => { if (s.winner === nm) s.winner = ''; });
     } else if (f.players.length < 5) {
-      f.players.push(blankPlayer(nm));
+      f.players.push(blankPlayer(nm));refreshHandicaps(f);
       const order = allPlayers();
       f.players.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
     }
@@ -232,6 +255,7 @@ function bindEntry() {
     const msg = $('#f_msg');
     if (!f.date) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte ein Datum wählen.</div>`; return; }
     if (f.players.some(p => String(p.brutto).trim() === '' || !Number.isInteger(Number(p.brutto)) || Number(p.brutto) < 1 || Number(p.brutto) > 500)) { msg.innerHTML = `<div class="banner err" style="margin-top:10px">Bitte für alle Spieler gültige Brutto-Schläge eintragen.</div>`; return; }
+    if(f.courseId&&f.players.some(p=>p._invalidHcpi||(p.manualHandicap&&(String(p.vorgabe).trim()===''||!Number.isInteger(Number(p.vorgabe))))||(!p.manualHandicap&&p.hcpi==null&&f.mode==='netto'))){msg.textContent='Bitte gültigen HCPI oder eine manuelle ganzzahlige Spielvorgabe für alle Spieler eintragen.';return;}
     const day = JSON.parse(JSON.stringify(f));
     delete day._edit;
     if (day.players.length < 3) day.specials = [];
