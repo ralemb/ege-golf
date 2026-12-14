@@ -4,7 +4,7 @@ function currentTrip(){return remoteTrips.find(t=>t.season===state.season);}
 function travelPlayerName(id){return remotePlayers.find(p=>p.id===id)?.name||id;}
 function travelReadOnly(){return state.loading||state.fetching||state.mutating||remoteRevision===null;}
 function travelNewDraft(t){
- return t?JSON.parse(JSON.stringify(t)):{id:newId(),season:state.season,ready:false,players:remotePlayers.filter(p=>p.active).slice(0,4).map(p=>({playerId:p.id,hcpi:null})),rounds:Array.from({length:4},(_,i)=>({id:newId(),courseId:'',date:String(state.season)==='2027'?TRAVEL_2027_PROPOSAL[i].date:state.season+'-01-01'}))};
+ return t?JSON.parse(JSON.stringify(t)):{id:newId(),season:state.season,ready:false,players:remotePlayers.filter(p=>p.active).slice(0,4).map(p=>({playerId:p.id,hcpi:null})),rounds:Array.from({length:4},(_,i)=>({id:newId(),courseId:String(state.season)==='2027'&&remoteCourses.some(c=>c.id===TRAVEL_2027_PROPOSAL[i].id&&travelCourse(c))?TRAVEL_2027_PROPOSAL[i].id:'',date:String(state.season)==='2027'?TRAVEL_2027_PROPOSAL[i].date:state.season+'-01-01'}))};
 }
 function travelCupTable(title,rows,key,winner,trip,calc){
  return `<div class="card"><h2>${title}</h2><div class="scroll"><table><thead><tr><th class="l">Spieler</th>${trip.rounds.map((_,i)=>'<th>R'+(i+1)+'</th>').join('')}<th>Ges.</th></tr></thead><tbody>${rows.map(p=>`<tr class="${p.playerId===winner?'lead':''}"><td class="l"><b>${esc(p.name)}</b>${p.playerId===winner?' <span title="Pokalsieger">🏆</span>':''}${calc.finished&&!p.eligible?'<span class="cell-sub">nicht pokalberechtigt</span>':''}${key==='netto'&&p.playerId===calc.grossWinner?'<span class="cell-sub">Brutto-Pokalsieger</span>':''}</td>${p.scores.map(s=>'<td>'+ (s?fmt(s[key]):'–')+'</td>').join('')}<td class="total">${p[key]===null?'–':fmt(p[key])}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -19,10 +19,10 @@ function travelPlanHtml(t){
 }
 // Display-only proposal: no scores, no frozen HCPI, no automatic database writes.
 const TRAVEL_2027_PROPOSAL=[
- {date:'2027-05-27',name:'Sønderborg Golfklub',tee:'58',par:72,cr:71.1,slope:127},
- {date:'2027-05-28',name:'Ærø Golfklub',tee:'Gelb',par:72,cr:71.2,slope:129},
- {date:'2027-05-29',name:'Aabenraa Golfklub',tee:'Gelb',par:71,cr:70.9,slope:125},
- {date:'2027-05-30',name:'Benniksgaard Golf Club',tee:'55',par:72,cr:70.7,slope:126}
+ {date:'2027-05-27',id:'dk-sonderborg-58',name:'Sønderborg Golfklub',tee:'58',par:72,cr:71.1,slope:127},
+ {date:'2027-05-28',id:'dk-aero-gelb',name:'Ærø Golfklub',tee:'Gelb',par:72,cr:71.2,slope:129},
+ {date:'2027-05-29',id:'dk-aabenraa-gelb',name:'Aabenraa Golfklub',tee:'Gelb',par:71,cr:70.9,slope:125},
+ {date:'2027-05-30',id:'dk-benniksgaard-55',name:'Benniksgaard Golf Club',tee:'55',par:72,cr:70.7,slope:126}
 ];
 function travelHeroHtml(t){
  const season=String(state.season),proposal=season==='2027'&&!t?TRAVEL_2027_PROPOSAL:[],count=t?t.rounds.length:proposal.length;
@@ -89,7 +89,7 @@ function bindTravel(){
 }
 
 function travelCourseAdminHtml(){
- return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Herren Gelb. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
+ return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Herren Gelb. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><button class="btn ghost" id="course_import_2027">Dänemark 2027 · vier Reiseplätze vorbereiten</button><p class="muted">Übernimmt nur fehlende Plätze als Entwurf. Bestehende Ratings bleiben unverändert. Speicherung mit Admin-Passwort.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
 }
 function bindTravelCourseAdmin(){
  // Reuse the same admin editor and backend, preserving the unsaved trip plan.
