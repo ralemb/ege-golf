@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.39';
+const APP_VERSION = '0.2.40';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -93,7 +93,7 @@ function viewDays() {
   if (!days.length) return `<div class="card empty">Noch keine Spieltage in ${esc(state.season)}.</div>`;
   const countedByPlayer = new Map(standings(state.season).map(p=>[p.name,p.counted]));
   return days.map((d, i) => ({ d, i })).reverse().map(({ d, i }) => {
-    const rows = computeDay(d).sort((a, b) => a.place - b.place || a.net - b.net || a.name.localeCompare(b.name));
+    const rows = computeDay(d).sort((a, b) => a.place - b.place || a.net - b.net || b.dayPts - a.dayPts || a.name.localeCompare(b.name));
     const sp = (d.specials || []).filter(s => d.players.length >= 3 && (s.winner || s.name));
     return `<div class="card match-day-card">
       <div class="dayhead"><div><h3 style="margin:0">${i + 1}. Spieltag · ${fmtDate(d.date)}</h3>
