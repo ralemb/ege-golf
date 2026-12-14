@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {migrateState,V1_HEADERS}=require('./schema-v2.js');
+const fixture={Spieltage:[['d1','2026-07-21','Demo','netto','[]','v1',13,'a','b',''],['d2','2026-07-21','Demo','brutto','[]','v1',13,'a','b','']],Ergebnisse:[['d1','p1',90,17,1,0,0,0,0,0]],Spieler:[['p1','Marc',true],['p2','Ramon',true]],Regeln:[['v1','best_n','8']],Einstellungen:[['schema_version','1'],['revision','13']], 'Änderungsprotokoll':[[13,'a','saveDay','d1','b','c','committed']]};
+const copy=JSON.stringify(fixture),v2=migrateState(fixture);
+assert.equal(JSON.stringify(fixture),copy);
+for(const [n,h] of Object.entries(V1_HEADERS))if(n!=='Einstellungen')assert.deepEqual(v2[n].map(r=>r.slice(0,h.split(' ').length)),fixture[n]);
+assert.equal(v2.Spieler[0][3],'');assert.deepEqual(v2.Ergebnisse[0].slice(10),['','','']);
+assert.equal(v2.Golfplätze.length,3);assert.equal(v2.Einstellungen.find(r=>r[0]==='revision')[1],'13');
+assert.deepEqual(migrateState(v2),v2);assert.notEqual(migrateState(v2),v2);
+assert.throws(()=>migrateState({...fixture,Spieler:[['bad']]}));
+assert.throws(()=>migrateState({...fixture,Einstellungen:[['schema_version','99']]}));
+assert.throws(()=>migrateState({...fixture,Golfplätze:[]}));
+assert.deepEqual(migrateState(JSON.parse(copy)),v2);
+console.log('Schema migration checks passed');
