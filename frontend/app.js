@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.43';
+const APP_VERSION = '0.2.44';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -424,10 +424,10 @@ function bindCourseHandicapAdmin(){
 }
 
 function viewTestLab(){
- return `<div class="card"><h2>EGE-Testlabor</h2><p class="muted">Nur Simulation · keine Speicherung · unabhängig von der Saison. Verwendet die vereinbarten neuen Platzierungs- und Sonderpunkte.</p>
+ return `<details class="card"><summary style="cursor:pointer;font-size:0.9rem;font-weight:600">EGE-Testlabor</summary><p class="muted" style="margin-top:12px">Nur Simulation · keine Speicherung · unabhängig von der Saison. Verwendet die vereinbarten neuen Platzierungs- und Sonderpunkte.</p>
  <label class="f">Teilnehmer<select id="lab_count"><option>2</option><option>3</option><option selected>4</option></select></label>
  <label class="f">Spielform<select id="lab_mode"><option value="netto">Netto</option><option value="brutto">Brutto</option></select></label>
- <div id="lab_players"></div><div id="lab_result" aria-live="polite"></div></div>`;
+ <div id="lab_players"></div><div id="lab_result" aria-live="polite"></div></details>`;
 }
 function bindTestLab(){
  const count=$('#lab_count'),mode=$('#lab_mode'),players=$('#lab_players'),out=$('#lab_result');
