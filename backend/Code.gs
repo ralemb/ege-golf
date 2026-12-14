@@ -615,11 +615,15 @@ function saveTravelPlan_(s,t){
  const old=s.Reisen.find(r=>r[0]===id);
  if(old&&old[1]!==season)fail_('Reise: Saison nicht änderbar.');
  const previous=old?JSON.parse(old[2]):null,played=s.Spieltage.filter(r=>r[13]===id);
+ const ready=t.ready===undefined?(previous?.ready!==false):t.ready;
+ if(typeof ready!=='boolean'||(played.length&&!ready))fail_('Reise: Freigabe nach Spielbeginn nicht widerrufbar.');
+ const refresh=t.refreshRatings===true||(!played.length&&ready&&previous?.ready===false);
+ if(t.refreshRatings!==undefined&&typeof t.refreshRatings!=='boolean')fail_('Reise: ungültige Rating-Aktualisierung.');
  const players=t.players.map(p=>{
   const pid=id_(p.playerId),prior=previous?.players.find(x=>x.playerId===pid);
   if(!s.Spieler.some(r=>r[0]===pid&&(r[2]===true||prior)))fail_('Reise: Spieler ungültig.');
-  const hcpi=hcpiValue_(p.hcpi);if(hcpi==='')fail_('Reise: HCPI erforderlich.');
-  return {playerId:pid,hcpi};
+  const hcpi=hcpiValue_(p.hcpi);if(hcpi===''&&ready)fail_('Reise: HCPI erforderlich.');
+  return {playerId:pid,hcpi:hcpi===''?null:hcpi};
  });
  if(new Set(players.map(p=>p.playerId)).size!==players.length)fail_('Reise: doppelte Spieler.');
  if(played.length&&JSON.stringify([...players].sort((a,b)=>a.playerId.localeCompare(b.playerId)))!==JSON.stringify([...previous.players].sort((a,b)=>a.playerId.localeCompare(b.playerId))))fail_('Reise: Teilnehmer und HCPI nach erster Runde gesperrt.');
@@ -628,14 +632,14 @@ function saveTravelPlan_(s,t){
   if(date.slice(0,4)!==season)fail_('Reise: Rundendatum außerhalb der Saison.');
   const prior=previous?.rounds.find(x=>x.id===rid),used=played.some(d=>d[14]===rid);
   if(used&&(!prior||prior.courseId!==cid||prior.date!==date))fail_('Reise: gespielte Runde nicht umplanbar.');
-  if(prior&&prior.courseId===cid)return {...prior,date};
+  if(prior&&prior.courseId===cid&&(used||!refresh))return {...prior,date};
   const course=s.Golfplätze.find(c=>c[0]===cid&&c[7]===true&&c[3]===18&&(c.length<10||c[9]===true));
   if(!course)fail_('Reise: aktiver 18-Loch-Platz erforderlich.');
   return {id:rid,courseId:cid,date,courseSnapshot:{...coursePublic_(course),ratingCategory:'Herren Gelb',formulaVersion:'DGV-2024-6.1'}};
  });
  if(new Set(rounds.map(r=>r.id)).size!==rounds.length||new Set(rounds.map(r=>r.courseId)).size!==rounds.length)fail_('Reise: doppelte Runde oder Golfplatz.');
  if(played.some(d=>!rounds.some(r=>r.id===d[14])))fail_('Reise: gespeicherte Runde nicht entfernbar.');
- const plan=JSON.stringify({players,rounds});
+ const plan=JSON.stringify({players,rounds,...(t.ready!==undefined||previous?.ready!==undefined?{ready}:{})});
  if(old){if(old[2]!==plan){old[2]=plan;old[3]='';old[4]='';}}
  else s.Reisen.push([id,season,plan,'','']);
  return id;
@@ -645,6 +649,7 @@ function attachTravel_(s,d,old,x){
  if(old&&((old[13]||'')!==tid||(old[14]||'')!==rid))fail_('Reise: Zuordnung einer gespeicherten Runde nicht änderbar.');
  if(!tid&&!rid){x.day.push('','','');return;}
  const row=travelRow_(s,id_(tid)),plan=JSON.parse(row[2]),round=plan.rounds.find(r=>r.id===id_(rid));
+ if(plan.ready===false)fail_('Reise: Ratings und HCPI zuerst freigeben.');
  if(!round||d.mode!=='netto'||d.date!==round.date||d.courseId!==round.courseId)fail_('Reise: falsche Runde, Datum, Platz oder Spielform.');
  if(s.Spieltage.some(r=>r[0]!==d.id&&!r[9]&&r[13]===tid&&r[14]===rid))fail_('Reise: Runde bereits erfasst.');
  const course=round.courseSnapshot;
@@ -679,6 +684,7 @@ function saveTravelPlayoffs_(s,b){
 
 function attachTravelMetadata_(s,d,x){
  const row=travelRow_(s,id_(d.tripId)),plan=JSON.parse(row[2]),round=plan.rounds.find(r=>r.id===d.tripRoundId);
+ if(plan.ready===false)fail_('Reise: Ratings und HCPI zuerst freigeben.');
  if(!round||d.courseId!==round.courseId||d.mode!=='netto')fail_('Reise: ungültige Rundendaten.');
  const course=round.courseSnapshot;
  x.day.push(course.id,JSON.stringify(course));x.day[2]=course.name+' · '+course.variant;
