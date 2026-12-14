@@ -1,10 +1,11 @@
-const APP_VERSION = '0.3.0-beta.14';
+const APP_VERSION = '0.3.0-beta.15';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
 
 function setView(v) {
   if (state.mutating) return;
+  if(state.view==='admin'&&v!=='admin')travelDraft=null;
   state.view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   if (v === 'entry' && !state.form && remoteRevision!==null && !state.loading) state.form = blankForm();
@@ -38,11 +39,12 @@ function render() {
   if(readOnly)html += storageStatus;
   if(readOnly&&(!snapshotInfo||state.view==='entry')) {app.innerHTML=html;return;}
   if (state.view==='entry' && !state.form) state.form=blankForm();
-  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings, travel: viewTravel, hall: viewHall })[state.view]();
-  if(!readOnly)html += '<footer class="storage-footer" aria-label="Synchronisierungsstatus">'+storageStatus+'</footer>';
+  html += ({ standings: viewStandings, days: viewDays, entry: viewEntry, stats: viewStats, highlights: viewHighlights, settings: viewSettings, admin: viewAdmin, travel: viewTravel, hall: viewHall })[state.view]();
+  if(!readOnly)html += '<footer class="storage-footer" aria-label="Synchronisierungsstatus">'+storageStatus+'<button type="button" class="admin-footer-link" data-open-admin>Administration ⚙</button></footer>';
   app.innerHTML = html;
   if (state.view === 'entry') bindEntry();
-  if (state.view === 'settings') bindSettings();
+  if (state.view === 'settings') bindCourseHandicapAdmin();
+  if (state.view === 'admin' && !readOnly) {bindSettings();bindTravel(true);}
   if(readOnly){app.querySelectorAll('[data-edit],[data-del],[data-open-entry]').forEach(b=>b.disabled=true);return;}
   if (state.view === 'days') bindDays();
   if (state.view === 'travel') bindTravel();
@@ -389,7 +391,7 @@ function viewCourseHandicapAdmin(){
  ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>
  <div class="card"><h2>Golfplätze</h2><p class="muted">Herren Gelb · Standardplatz ist markiert.</p>
  ${remoteCourses.filter(p=>regularCourse(p)).map(p=>`<div class="course-summary"><b>${esc(p.name)} · ${esc(p.variant)}</b>${p.id===remoteDefaultCourseId?' <span class="tag">Standard</span>':''}<div class="muted">${p.holes} Loch · Par ${p.par} · CR ${fmt(p.cr)} · Slope ${p.slope}</div></div>`).join('')}
- ${editable?`<details class="course-admin"><summary>Golfplätze verwalten (Admin)</summary><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>`:''}</div>`;
+</div>`;
 }
 function bindCourseHandicapAdmin(){
  const mutate=async body=>{
@@ -410,10 +412,10 @@ function bindCourseHandicapAdmin(){
  if(!out||!save||!pw)return;
  let draft=remoteCourses.map(p=>({...p})),home=remoteDefaultCourseId;
  const draw=()=>{
-   out.innerHTML=draft.map((p,i)=>`<div class="pcard"><label class="f">Golfanlage<input data-course-i="${i}" data-course-k="name" value="${esc(p.name)}" maxlength="120"></label><label class="f">Variante<input data-course-i="${i}" data-course-k="variant" value="${esc(p.variant)}" maxlength="80"></label><div class="grid">${[['holes','Lochzahl'],['par','Par'],['cr','CR'],['slope','Slope']].map(([k,l])=>`<label class="f">${l}<input inputmode="decimal" data-course-i="${i}" data-course-k="${k}" value="${esc(p[k])}"></label>`).join('')}</div>${remoteCourseFlagsEnabled?`<label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="regular" ${p.regular?'checked':''}> Reguläre Spieltage</label><label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="travel" ${p.travel?'checked':''}> EGE-Reise (18 Loch)</label>`:`<label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="active" ${p.active?'checked':''}> Aktiv</label>`}<label class="course-check"><input type="radio" name="course_home" data-course-home="${i}" ${p.id===home?'checked':''}> Standardplatz</label></div>`).join('')+'<button class="btn ghost" id="course_add">Platz hinzufügen</button>';
+   out.innerHTML=draft.map((p,i)=>`<div class="pcard"><label class="f">Golfanlage<input data-course-i="${i}" data-course-k="name" value="${esc(p.name)}" maxlength="120"></label><label class="f">Variante<input data-course-i="${i}" data-course-k="variant" value="${esc(p.variant)}" maxlength="80"></label><div class="grid">${[['holes','Lochzahl'],['par','Par'],['cr','CR'],['slope','Slope']].map(([k,l])=>`<label class="f">${l}<input inputmode="decimal" data-course-i="${i}" data-course-k="${k}" value="${esc(p[k])}"></label>`).join('')}</div>${remoteCourseFlagsEnabled?`<label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="regular" ${p.regular?'checked':''}> Reguläre Spieltage</label><label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="travel" ${p.travel?'checked':''}> Für Reiseplanung verfügbar (18 Loch)</label>`:`<label class="course-check"><input type="checkbox" data-course-i="${i}" data-course-k="active" ${p.active?'checked':''}> Aktiv</label>`}<label class="course-check"><input type="radio" name="course_home" data-course-home="${i}" ${p.id===home?'checked':''}> Standardplatz</label></div>`).join('')+'<button class="btn ghost" id="course_add">Platz hinzufügen</button>';
    out.querySelectorAll('[data-course-k]').forEach(el=>el.oninput=()=>{const p=draft[Number(el.dataset.courseI)],k=el.dataset.courseK;p[k]=['active','regular','travel'].includes(k)?el.checked:['holes','par','cr','slope'].includes(k)?(el.value.trim()===''?NaN:Number(el.value.replace(',','.'))):el.value;});
    out.querySelectorAll('[data-course-home]').forEach(el=>el.onchange=()=>{home=draft[Number(el.dataset.courseHome)].id;});
-   $('#course_add').onclick=()=>{if(draft.length>=200)return;draft.push({id:newId(),name:'',variant:'1–18',holes:18,par:72,cr:'',slope:'',active:true,regular:state.view!=='travel',travel:state.view==='travel'});draw();};
+   $('#course_add').onclick=()=>{if(draft.length>=200)return;draft.push({id:newId(),name:'',variant:'1–18',holes:18,par:72,cr:'',slope:'',active:true,regular:state.view!=='admin',travel:state.view==='admin'});draw();};
  };
  draw();
  const import2027=$('#course_import_2027');
@@ -455,7 +457,7 @@ function bindTestLab(){
 }
 function viewSettings() {
   const sizes = Object.keys(CONFIG.PLACE_POINTS).map(Number).filter(n=>n<=4);
-  return `${viewCourseHandicapAdmin()}<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
+  return `<div class="card"><h2>Regeln</h2><div class="scroll"><table class="rules"><thead><tr><th>Spieler</th>${[1,2,3,4].map(i => `<th>${i}.</th>`).join('')}<th>Nearest/Longest</th></tr></thead><tbody>
     ${sizes.map(n => `<tr><td><b>${n}er</b></td>${[0,1,2,3].map(i => `<td>${CONFIG.PLACE_POINTS[n][i] ?? '–'}</td>`).join('')}<td>${CONFIG.SPECIAL_POINTS[n] ? 'je ' + CONFIG.SPECIAL_POINTS[n] : 'keine'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="scroll" style="margin-top:12px"><table class="extra-rules"><tbody>${CONFIG.EXTRAS.map(x => `<tr><td class="l">${esc(x.label)}${x.key==='ass'?' <small class="muted rule-aside">(Albatross wird gleich gewertet)</small>':''}${x.key==='strafe'?'<div class="rule-aside muted">Mehr als 3 Minuten zu spät<br>Keinen Birdie-Schnaps dabei, aber Birdie gespielt<br>Absichtliches Schlägerwerfen<br>Absichtliche Beschädigung am Platz</div>':''}</td><td class="${x.pts>0?'pos':'neg'}"><b>${signed(x.pts)}</b></td></tr>`).join('')}</tbody></table></div>
@@ -466,7 +468,15 @@ function viewSettings() {
       <li>Bonus und Malus zählen immer, auch an gestrichenen Spieltagen.</li>
     </ul></div>
 
-  ${viewTestLab()}\n  <div class="card"><h2>Gemeinsamer Speicher</h2>
+  ${viewCourseHandicapAdmin()}`;
+}
+function viewAdmin(){
+ if(remoteRevision===null||state.loading)return '<div class="card">Administration benötigt eine aktuelle Verbindung.</div>';
+ return `<div class="card"><h2>Administration</h2><p class="muted">Saison ${esc(state.season)} · Änderungen werden mit Admin-Passwort bestätigt.</p><button class="btn small ghost" data-close-admin>Zurück zur App</button></div>
+ ${travelCourseAdminHtml()}
+ ${remoteTravelEnabled?travelAdminHtml():''}
+ ${viewTestLab()}
+  <div class="card"><h2>Gemeinsamer Speicher</h2>
     <p class="muted">Die Spieltage werden gemeinsam in unserer Google-Datenbank gespeichert. Regelverwaltung folgt separat.</p>
     <p class="muted">App-Version ${APP_VERSION} · Datenbankrevision ${remoteRevision??snapshotInfo?.revision??'–'} · Letzte Anfrage: ${lastLoadMs===null?'–':lastLoadMs+' ms'}</p>
   </div>
@@ -565,6 +575,6 @@ function bindSettings() {
     finally{state.mutating=false;list.disabled=false;}
   };
 }
-document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-entry]')&&!state.loading&&remoteRevision!==null) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.mutating||state.fetching)return; if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
+document.querySelector('#app').addEventListener('click', e => { if(e.target.closest('[data-open-admin]'))setView('admin'); if(e.target.closest('[data-close-admin]'))setView('standings'); if(e.target.closest('[data-open-entry]')&&!state.loading&&remoteRevision!==null) setView('entry'); if(e.target.closest('[data-reload]')) { if(state.mutating||state.fetching)return; if(state.view==='entry'&&state.form&&!confirm('Eingabe verwerfen und aktuellen Datenstand laden?'))return;state.form=null;setView('standings');load(); } });
 state.days=readCachedSnapshot()||[];
 load();
