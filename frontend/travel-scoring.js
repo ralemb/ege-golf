@@ -34,3 +34,33 @@ function travelStandings(trip, days) {
     grossPlayoffRequired:grossCandidates.length>1&&!grossWinner,
     netPlayoffRequired:netCandidates.length>1&&!netWinner};
 }
+
+// Historical Stableford and modern net strokes remain independent record categories.
+// Only saved official travel rounds from 2027 onwards are included.
+function lifetimeTravelStats(history,trips,days,players){
+ const rows=new Map(),records=[],stations=[],cups=[];
+ const key=name=>players.find(p=>p.name===name)?.id||'historic:'+name;
+ const get=(id,name)=>{if(!rows.has(id))rows.set(id,{id,name,rounds:0,grossSum:0,birdies:0,grossCups:0,netCups:0,bestGross:null});return rows.get(id);};
+ const add=(id,name,season,course,gross,birdies,stableford,netto)=>{
+  const p=get(id,name);p.rounds++;p.grossSum+=gross;p.birdies+=birdies;p.bestGross=p.bestGross===null?gross:Math.min(p.bestGross,gross);
+  records.push({id,name,season,course,gross,stableford,netto,birdies});
+ };
+ const cup=(id,name,kind,season)=>{if(!id)return;get(id,name)[kind==='gross'?'grossCups':'netCups']++;cups.push({id,name,kind,season});};
+ for(const t of history){
+  t.courses.forEach(course=>stations.push({season:t.season,course}));
+  for(const [name,scores] of Object.entries(t.players))scores.forEach((v,i)=>add(key(name),name,t.season,t.courses[i],v[0],v[2],v[1],null));
+  cup(key(t.grossWinner),t.grossWinner,'gross',t.season);cup(key(t.netWinner),t.netWinner,'net',t.season);
+ }
+ const official=trips.filter(t=>Number(t.season)>=2027);
+ for(const t of official){
+  const calc=travelStandings(t,days);
+  for(const r of t.rounds){
+   const d=days.find(x=>x.tripId===t.id&&x.tripRoundId===r.id);if(!d)continue;
+   const course=r.courseSnapshot?.name||d.course||'–';stations.push({season:t.season,course});
+   for(const p of d.players)add(p.playerId,p.name,t.season,course,p.brutto,p.birdie??0,null,p.brutto-p.vorgabe);
+  }
+  for(const [id,kind] of [[calc.grossWinner,'gross'],[calc.netWinner,'net']])if(id)cup(id,players.find(p=>p.id===id)?.name||t.players.find(p=>p.playerId===id)?.name||id,kind,t.season);
+ }
+ const best=(field,highest=false)=>{const a=records.filter(r=>Number.isFinite(r[field]));if(!a.length)return [];const v=(highest?Math.max:Math.min)(...a.map(r=>r[field]));return a.filter(r=>r[field]===v);};
+ return {players:[...rows.values()].map(p=>({...p,avgGross:p.rounds?p.grossSum/p.rounds:null})),rounds:records.length,birdies:records.reduce((a,r)=>a+r.birdies,0),stations:stations.length,completedTrips:history.length+official.filter(t=>travelStandings(t,days).finished).length,bestGross:best('gross'),bestStableford:best('stableford',true),bestNet:best('netto'),cups};
+}
