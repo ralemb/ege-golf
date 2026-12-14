@@ -18,12 +18,6 @@ function travelPlanHtml(t){
  ${!locked?'<button class="btn ghost" id="trip_copy_hcpi">Aktuelle HCPI übernehmen</button> ':''}<button class="btn ghost" id="trip_add_round">Runde hinzufügen</button><label class="f">Admin-Passwort<input type="password" id="trip_pw" autocomplete="off"></label><button class="btn" id="trip_save_plan">Reiseplanung speichern</button> <button class="btn ghost" id="trip_cancel_plan">Abbrechen</button><div id="trip_message" role="status"></div></div>`;
 }
 // One-time course master data import only; no trip is created.
-const TRAVEL_2027_COURSES=[
- {id:'dk-sonderborg-58',name:'Sønderborg Golfklub',tee:'58',par:72,cr:71.1,slope:127},
- {id:'dk-aero-gelb',name:'Ærø Golfklub',tee:'Gelb',par:72,cr:71.2,slope:129},
- {id:'dk-aabenraa-gelb',name:'Aabenraa Golfklub',tee:'Gelb',par:71,cr:70.9,slope:125},
- {id:'dk-benniksgaard-55',name:'Benniksgaard Golf Club',tee:'55',par:72,cr:70.7,slope:126}
-];
 function travelHeroHtml(t){
  const season=String(state.season),count=t?t.rounds.length:0;
  const title=t?.name||'EGE-Reise';
@@ -89,7 +83,7 @@ function bindTravel(admin=false){
 }
 
 function travelCourseAdminHtml(){
- return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Abschläge in der Variante hinterlegen. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><button class="btn ghost" id="course_import_2027">Dänemark 2027 · vier Reiseplätze vorbereiten</button><p class="muted">Übernimmt nur fehlende Plätze als Entwurf. Bestehende Ratings bleiben unverändert. Speicherung mit Admin-Passwort.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
+ return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Abschläge in der Variante hinterlegen. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
 }
 function bindTravelCourseAdmin(){
  // Reuse the same admin editor and backend, preserving the unsaved trip plan.
