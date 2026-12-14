@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2.41';
+const APP_VERSION = '0.2.42';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -7,12 +7,12 @@ function setView(v) {
   if (state.mutating) return;
   state.view = v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-  if (state.season!=='simulation' && v === 'entry' && !state.form && remoteRevision!==null && !state.loading) state.form = blankForm();
+  if (v === 'entry' && !state.form && remoteRevision!==null && !state.loading) state.form = blankForm();
   render();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
-$('#season').onchange = e => { if(state.mutating){e.target.value=state.season;return;} state.season = e.target.value; render(); };
+$('#season').onchange = e => { if(state.mutating){e.target.value=state.season;return;} if(state.form&&state.view==='entry'&&!confirm('Ungespeicherte Eingabe beim Saisonwechsel verwerfen?')){e.target.value=state.season;return;} state.form=null;state.season = e.target.value; render(); };
 
 async function load() {
   if (state.fetching || state.mutating) return;
@@ -25,11 +25,10 @@ async function load() {
 }
 
 function render() {
-  $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : state.season==='2026'?'(Test)':'';
+  $('#modeLabel').textContent = state.loading ? '…' : remoteRevision===null ? '(offline)' : state.season==='2026'?'(Testjahr)':'';
   const ss = [...new Set([...seasons(),'2026','2027'])];
-  if (state.season!=='simulation'&&!ss.includes(state.season)) ss.push(state.season);
-  $('#season').innerHTML = ss.sort().reverse().map(s => `<option ${s === state.season ? 'selected' : ''}>${s}</option>`).join('')+`<option value="simulation" ${state.season==='simulation'?'selected':''}>Simulation</option>`;
-  if(state.season==='simulation'){ $('#modeLabel').textContent='(Simulation)'; $('#app').innerHTML=simView(state.view);simBind();return; }
+  if (!ss.includes(state.season)) ss.push(state.season);
+  $('#season').innerHTML = ss.sort().reverse().map(s => `<option value="${esc(s)}" ${s === state.season ? 'selected' : ''}>${esc(s)}${s==='2026'?' · Testjahr':''}</option>`).join('');
   const app = $('#app');
   let html = '';
   if (state.error) html += `<div class="banner err">${esc(state.error)}</div>`;
