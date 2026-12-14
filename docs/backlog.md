@@ -32,7 +32,7 @@ Keine fachliche Regeländerung ohne Abstimmung. Normale Bedienung ohne Login, ad
 
 ## Spieltag – Bedienung und EGE-Reise (14.12.2026)
 - [x] Drei feste Heimatplatz-Favoriten VGR 18, VGR 1–9, VGR 10–18; übrige aktive Plätze per Dropdown und Freitext weiterhin möglich.
-- [ ] Frei verwaltbare Spitznamen/Favoriten und Konzept für selten gespielte Fremdplätze.
+- Festlegung: Die drei VGR-Favoriten bleiben fest hinterlegt. Keine frei konfigurierbaren Spitznamen/Favoriten und keine zusätzliche Fremdplatzverwaltung geplant. Fremdplätze bei Bedarf über die vorhandene Golfplatzverwaltung manuell hinzufügen und anschließend bei Bedarf deaktivieren, damit historische Spieltage erhalten bleiben.
 - [x] Eindeutige Brutto-/Netto-Auswahl mit Farbe und Haken.
 - [x] Spielerauswahl im 2×2-Raster, aufsteigend nach HCPI; Ergebniseingabe in identischer Reihenfolge. Fehlende HCPI zuletzt.
 - [ ] EGE-Reise: eigener Menüpunkt, vier Runden auf vier anderen Plätzen, separate Reisewertung, gemeinsame Datenbank. Erfassungsweg, Punktegewichtung, Jahreswertung und Sonderregeln noch abstimmen; keine Regeländerung vor Freigabe.
