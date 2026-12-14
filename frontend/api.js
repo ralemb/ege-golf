@@ -3,7 +3,7 @@
 const API_URL = "https://script.google.com/macros/s/AKfycbyMSBkQ4UG8jITePu0nhW25q4vq3lXsGZ9uyZ7c6BbOzin2aoraOuwDcK4IeUI4B-Ha/exec";
 let remoteRevision = null;
 let remotePlayers = [];
-let remoteCourses = [], remoteDefaultCourseId = null, remoteSchemaVersion = 1;
+let remoteCourses = [], remoteDefaultCourseId = null, remoteSchemaVersion = 1, remoteRoundMetadata = false;
 const isRemote = () => true;
 async function requestApi(body) {
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL)) throw new Error('Backend-Adresse ungültig.');
@@ -36,6 +36,7 @@ function decodeSnapshot(data) {
     if(data.activeRuleVersion!=='v1'||data.days.some(d=>d.ruleVersion!=='v1'))throw new Error('Regelversion noch nicht unterstützt.');
     remotePlayers=data.players;
     remoteSchemaVersion=Number(data.schemaVersion||1);
+    remoteRoundMetadata=data.roundMetadata===true;
     remoteCourses=Array.isArray(data.courses)?data.courses:[];
     remoteDefaultCourseId=data.defaultCourseId||null;
     const r=data.rules.v1;
@@ -69,6 +70,7 @@ const store = {
   async save(day) {
     if(remoteRevision===null)throw new Error('Bitte Daten neu laden.');
     const d={id:day.id,date:day.date,course:day.course||'',mode:day.mode,players:day.players.map(p=>({playerId:playerId(p.name),brutto:num(p.brutto),vorgabe:num(p.vorgabe),...Object.fromEntries(CONFIG.EXTRAS.map(x=>[x.key,num(p[x.key])]))})),specials:day.players.length<3?[]:(day.specials||[]).map(s=>({name:s.name,winner:s.winner?playerId(s.winner):''}))};
+    if(remoteRoundMetadata&&day.courseId){d.courseId=day.courseId;d.players.forEach((p,i)=>{p.hcpi=day.players[i].hcpi??null;p.manualHandicap=day.players[i].manualHandicap===true;});}
     const revision=remoteRevision;remoteRevision=null;
     const result=await requestApi({action:'saveDay',expectedRevision:revision,day:d});
     remoteRevision=result.revision;
