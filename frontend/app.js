@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3.0-beta.12';
+const APP_VERSION = '0.3.0-beta.13';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
