@@ -51,3 +51,7 @@ test('Stechen: Netto, ungültiger Gewinner, Gleichstand auf Platz zwei',()=>{
  day.players[1].vorgabe=13;day.playoffWinner='B';
  assert.deepEqual(run('return computeDay('+JSON.stringify(day)+').map(r=>[r.place,r.placePts])'),[[2,4],[1,6],[3,2],[4,0]]);
 });
+
+test('Reduzierte Extras: Gesamtwertung unabhängig von Birdie-Bällen, auch Streicher zählen',()=>{
+ assert.deepEqual(run('CONFIG.EXTRAS.forEach(x=>x.pts=({birdie:1,eagle:5,ass:5,lady:-1,vierputt:-1,strafe:-1})[x.key]);CONFIG.EXTRAS.push({key:"zehner",pts:-1});CONFIG.PLACE_POINTS[2]=[3,0];for(let i=0;i<9;i++)state.days.push({id:String(i),date:"2026-05-01",mode:"brutto",players:[{name:"Marc",brutto:i===8?99:80,...(i===8?{birdie:1,eagle:1,ass:1,lady:1,vierputt:1,zehner:1,strafe:1}:{})},{name:"Ralf",brutto:90}]});const r=standings("2026").find(x=>x.name==="Marc");return [r.dayPts,r.bonus,r.malus,r.total,r.counted.has("8"),highlights("2026").find(x=>x.name==="Marc").total]'),[24,11,-4,31,false,28]);
+});
