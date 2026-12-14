@@ -83,7 +83,7 @@ function bindTravel(admin=false){
 }
 
 function travelCourseAdminHtml(){
- return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Gemeinsame Golfplatzliste · Abschläge in der Variante hinterlegen. Für die Reise vorgesehene 18-Loch-Plätze mit EGE-Reise kennzeichnen. Neue Plätze stehen nach dem Speichern zur Auswahl. Bereits gespeicherte Reise-Platzdaten bleiben unverändert.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
+ return '<details class="card"><summary><b>Golfplätze verwalten (Admin)</b></summary><p class="muted">Platz zum Bearbeiten aufklappen. Archivierte Plätze verschwinden aus der normalen Auswahl; gespeicherte Ergebnisse bleiben erhalten. Änderungen unten gemeinsam speichern.</p><div id="course_draft"></div><label class="f">Admin-Passwort<input type="password" id="course_pw" autocomplete="off" maxlength="256"></label><button class="btn" id="course_save">Änderungen speichern</button></details>';
 }
 function bindTravelCourseAdmin(){
  // Reuse the same admin editor and backend, preserving the unsaved trip plan.
