@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'frontend/**', 'tests/**', '.github/workflows/frontend-deploy.yml']
+    paths: ['index.html', 'apple-touch-icon.png', 'frontend/**', 'tests/**', '.github/workflows/frontend-deploy.yml']
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,8 @@ jobs:
       - name: Nur öffentliche Frontend-Dateien bereitstellen
         run: |
           mkdir -p site/frontend
-          cp index.html site/
+          cp index.html apple-touch-icon.png site/
+          test -s site/apple-touch-icon.png
           cp frontend/*.js frontend/*.css frontend/index.html site/frontend/
           python - <<'PY'
           import hashlib,pathlib,re
