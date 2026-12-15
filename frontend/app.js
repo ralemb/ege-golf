@@ -389,7 +389,7 @@ function viewStats() {
 function viewCourseHandicapAdmin(){
  if(remoteSchemaVersion<2||!remoteCourses.length)return '';
  const editable=remoteRevision!==null&&!state.loading;
- return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert. Plus-Handicap bitte mit Minus eingeben (z. B. −2,1).</p>
+ return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert.</p>
  ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div>`).join('')}</div>`;
 }
 function bindCourseHandicapAdmin(){
