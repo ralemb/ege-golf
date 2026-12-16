@@ -403,3 +403,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .trip-player-row .trip-player-choice input[type=checkbox]{appearance:auto;width:20px;height:20px;min-width:20px;min-height:20px;margin:0;flex:0 0 20px;accent-color:#00599b}
 .trip-player-row input[data-trip-hcpi]{width:100%;min-width:0;text-align:center;box-sizing:border-box}
 .trip-copy-hcpi{margin:10px 0 16px}
+
+/* Current handicaps: quick course allowances, scoped to settings. */
+.hcp-vorgaben-heading{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-top:12px}
+.hcp-overview-player{padding:9px 0 12px;border-bottom:1px solid var(--line)}
+.hcp-overview-player:last-child{border-bottom:0;padding-bottom:0}
+.hcp-overview-player .hcp-edit-row{border:0;padding:0 0 8px}
+.hcp-vorgaben{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.hcp-vorgabe{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--green-soft);color:var(--green);border:1px solid #d5e4f0;border-radius:9px;padding:7px 2px;min-width:0}
+.hcp-vorgabe:first-child{background:#00599b;color:#fff;border-color:#00599b}
+.hcp-vorgabe span{font-size:clamp(10px,2.9vw,13px);font-weight:600;white-space:nowrap}
+.hcp-vorgabe strong{font-size:23px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+@media(min-width:601px){.hcp-overview-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}.hcp-overview-player .hcp-edit-row{padding:0}}
+@media(max-width:600px){#nav button[data-view="settings"]{font-size:clamp(11px,3.2vw,13px)}}
