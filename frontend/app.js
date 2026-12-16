@@ -1,4 +1,4 @@
-const APP_VERSION = '0.4.4';
+const APP_VERSION = '0.4.5';
 const betaVersionLabel=document.getElementById('betaVersion');
 if(betaVersionLabel)betaVersionLabel.textContent='Version '+APP_VERSION;
 const state = { days: [], view: 'standings', season: String(new Date().getFullYear()), loading: true, error: '', form: null };
@@ -391,7 +391,7 @@ function viewCourseHandicapAdmin(){
  const editable=remoteRevision!==null&&!state.loading;
  const favorites=HOME_FAVORITES.map(([id,label])=>({label,course:remoteCourses.find(c=>c.id===id&&regularCourse(c))}));
  return `<div class="card"><h2>Aktuelle Handicaps</h2><p class="muted">Jeder kann seinen HCPI aktualisieren. Frühere Spieltage bleiben unverändert.</p><div class="hcp-vorgaben-heading">Spielvorgaben · VGR</div>
- ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-overview-player"><div class="hcp-edit-row"><b>${esc(p.name)}</b><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div><div class="hcp-vorgaben" aria-label="Spielvorgaben ${esc(p.name)}">${favorites.map(({label,course})=>{const v=coursePlayingHandicap(p.hcpi,course);return `<div class="hcp-vorgabe"><span>${esc(label)}</span><strong>${v===null?'–':esc(v)}</strong></div>`;}).join('')}</div></div>`).join('')}</div>`;
+ ${remotePlayers.filter(p=>p.active).sort((a,b)=>compareCurrentHandicap(a.name,b.name)).map(p=>`<div class="hcp-overview-player"><div class="hcp-edit-row"><b>${esc(p.name)}</b><label class="hcp-current-field"><span>HCPI</span><input aria-label="HCPI ${esc(p.name)}" data-hcp-input="${esc(p.id)}" inputmode="decimal" placeholder="–" value="${p.hcpi==null?'':esc(String(p.hcpi).replace('.',','))}" ${editable?'':'disabled'}></label><button class="btn small ghost" data-hcp-save="${esc(p.id)}" ${editable?'':'disabled'}>Speichern</button></div><div class="hcp-vorgaben" aria-label="Spielvorgaben ${esc(p.name)}">${favorites.map(({label,course})=>{const v=coursePlayingHandicap(p.hcpi,course);return `<div class="hcp-vorgabe"><span>${esc(label)}</span><strong>${v===null?'–':esc(v)}</strong></div>`;}).join('')}</div></div>`).join('')}</div>`;
 }
 function bindCourseHandicapAdmin(){
  const mutate=async body=>{

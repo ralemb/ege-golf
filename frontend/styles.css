@@ -406,13 +406,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
 /* Current handicaps: quick course allowances, scoped to settings. */
 .hcp-vorgaben-heading{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-top:12px}
-.hcp-overview-player{padding:9px 0 12px;border-bottom:1px solid var(--line)}
+.hcp-overview-player{padding:8px 0 10px;border-bottom:1px solid var(--line)}
 .hcp-overview-player:last-child{border-bottom:0;padding-bottom:0}
-.hcp-overview-player .hcp-edit-row{border:0;padding:0 0 8px}
+.hcp-overview-player .hcp-edit-row{border:0;padding:0 0 6px;grid-template-columns:minmax(0,1fr) 92px auto;gap:8px}
+.hcp-overview-player .hcp-edit-row>b{font-size:18px;overflow-wrap:anywhere}
+.hcp-current-field{display:flex;flex-direction:column;align-items:center;gap:0;border:1px solid #cfd8d1;border-radius:9px;padding:3px 4px;background:#fff;min-width:0}
+.hcp-current-field span{font-size:10px;font-weight:600;color:var(--muted);line-height:1.2}
+.hcp-current-field input{font-size:22px;font-weight:700;line-height:1.2;border:0;border-radius:5px;padding:0 2px;min-height:34px;width:100%;font-variant-numeric:tabular-nums}
 .hcp-vorgaben{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.hcp-vorgabe{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--green-soft);color:var(--green);border:1px solid #d5e4f0;border-radius:9px;padding:7px 2px;min-width:0}
-.hcp-vorgabe:first-child{background:#00599b;color:#fff;border-color:#00599b}
+.hcp-vorgabe{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--green-soft);color:var(--green);border:1px solid #d5e4f0;border-radius:8px;padding:4px 2px;min-width:0}
 .hcp-vorgabe span{font-size:clamp(10px,2.9vw,13px);font-weight:600;white-space:nowrap}
-.hcp-vorgabe strong{font-size:23px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
-@media(min-width:601px){.hcp-overview-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}.hcp-overview-player .hcp-edit-row{padding:0}}
+.hcp-vorgabe strong{font-size:17px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+@media(min-width:601px){.hcp-overview-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}.hcp-overview-player .hcp-edit-row{padding:0;grid-template-columns:minmax(0,1fr) 104px auto}}
+@media(max-width:340px){.hcp-overview-player .hcp-edit-row{grid-template-columns:minmax(0,1fr) 78px auto;gap:5px}.hcp-overview-player .hcp-edit-row>b{font-size:16px}.hcp-current-field input{font-size:20px}}
 @media(max-width:600px){#nav button[data-view="settings"]{font-size:clamp(11px,3.2vw,13px)}}
